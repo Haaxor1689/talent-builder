@@ -2,13 +2,13 @@
 
 import dedent from 'dedent';
 import { BookOpenText } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
-import { type ReactNode, useEffect, useMemo, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 
 import VersionPicker from '#components/form/VersionPicker.tsx';
 import CollapsibleSection from '#components/styled/CollapsibleSection.tsx';
 import Md from '#components/styled/Md.tsx';
+import useSearchParams from '#hooks/useSearchParams.ts';
 import {
 	BuildForm,
 	CalculatorParams,
@@ -60,6 +60,7 @@ type Props = {
 	trees: (TalentForm | undefined)[];
 	isNew?: boolean;
 	footer?: ReactNode;
+	initialSearch: CalculatorParams;
 };
 
 const calculatorInstructionsText = dedent`
@@ -91,30 +92,25 @@ const TalentCalculator = ({
 	trees,
 	isNew,
 	values,
-	footer
+	footer,
+	initialSearch
 }: Props) => {
-	const searchParams = useSearchParams();
+	const { params } = useSearchParams(CalculatorParams, initialSearch);
 	const slotCount = Math.max(MIN_SLOTS, treeIds.length + (urlBase ? 0 : 1));
-	const defaultValues = useMemo(() => {
-		const search = CalculatorParams.safeParse(
-			Object.fromEntries(searchParams.entries())
-		);
-		const data = search.success ? search.data : CalculatorParams.parse({});
-		const p = BuildForm.safeParse({
-			...values,
-			class: data.class ?? values?.class,
-			points: data.points ?? values?.points,
-			rows: data.rows ?? values?.rows
-		});
-		const parsed = p.success ? p.data : BuildForm.parse({});
-		return {
-			...parsed,
-			points: Array.from(
-				{ length: Math.max(slotCount, parsed.points.length) },
-				(_, i) => parsed.points[i] ?? []
-			)
-		};
-	}, [values, searchParams, slotCount]);
+	const result = BuildForm.safeParse({
+		...values,
+		class: params.class ?? values?.class,
+		points: params.points ?? values?.points,
+		rows: params.rows ?? values?.rows
+	});
+	const parsed = result.success ? result.data : BuildForm.parse({});
+	const defaultValues = {
+		...parsed,
+		points: Array.from(
+			{ length: Math.max(slotCount, parsed.points.length) },
+			(_, i) => parsed.points[i] ?? []
+		)
+	};
 
 	const formProps = useForm({
 		defaultValues,

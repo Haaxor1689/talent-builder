@@ -88,6 +88,7 @@ Notes:
 - bun lint: Run oxlint
 - bun lint:fix: Run oxlint with autofix
 - bun format: Format code with oxfmt
+- bun knip: Find unused files, exports, and dependencies
 
 ## Project Layout
 

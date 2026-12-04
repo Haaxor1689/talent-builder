@@ -54,7 +54,12 @@ const Page = async ({ params, searchParams }: Props) => {
 	);
 
 	return (
-		<TalentCalculator trees={trees} treeIds={treeIds} values={savedBuild} />
+		<TalentCalculator
+			trees={trees}
+			treeIds={treeIds}
+			values={savedBuild}
+			initialSearch={parsed.data}
+		/>
 	);
 };
 

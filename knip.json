@@ -1,0 +1,5 @@
+{
+	"$schema": "https://knip.dev/schema.json",
+	"entry": ["scripts/wowhead-import.ts", "src/**/*.test.{ts,tsx}"],
+	"ignoreDependencies": ["pino-pretty"]
+}

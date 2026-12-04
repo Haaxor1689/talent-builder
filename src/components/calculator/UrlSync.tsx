@@ -1,9 +1,9 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { useWatch } from 'react-hook-form';
 
+import { updateUrl } from '#hooks/useSearchParams.ts';
 import { BuildForm } from '#server/schemas.ts';
 
 import { legacyTreeParams, withTrees } from './treesUrl';
@@ -16,8 +16,6 @@ const UrlSync = ({
 	values?: Partial<BuildForm>;
 	treeIds: string[];
 }) => {
-	const searchParams = useSearchParams();
-
 	// Update points in URL
 	const points = useWatch<BuildForm, 'points'>({ name: 'points' });
 	const cls = useWatch<BuildForm, 'class'>({ name: 'class' });
@@ -25,45 +23,32 @@ const UrlSync = ({
 	const treesKey = treeIds.join(',');
 
 	useEffect(() => {
-		let params = new URLSearchParams(
-			Object.fromEntries(searchParams.entries())
-		);
-
 		const defaults = BuildForm.parse(values ?? {});
 
-		// Migrate legacy tree params to the `trees` param
-		if (legacyTreeParams.some(key => params.has(key)) || params.has('trees'))
-			params = withTrees(params, treeIds);
+		updateUrl(params => {
+			// Migrate legacy tree params to the `trees` param
+			if (
+				legacyTreeParams.some(key => params.has(key)) ||
+				params.has('trees')
+			) {
+				const trees = withTrees(params, treeIds);
+				for (const key of [...legacyTreeParams, 'trees']) params.delete(key);
+				const treeList = trees.get('trees');
+				if (treeList !== null) params.set('trees', treeList);
+			}
 
-		// Remove old points and class params
-		params.delete('c');
-		params.delete('t');
-		params.delete('class');
-		params.delete('points');
-		params.delete('rows');
+			// Remove old points and class params
+			params.delete('c');
+			params.delete('t');
+			params.delete('class');
+			params.delete('points');
+			params.delete('rows');
 
-		if (cls !== defaults.class) {
-			params.append('class', cls.toString());
-		}
-
-		const t = bitPack(points);
-		if (t !== bitPack(defaults.points)) {
-			params.append('points', t);
-		}
-
-		if (rows !== defaults.rows) {
-			params.append('rows', rows.toString());
-		}
-
-		window.history.replaceState(
-			null,
-			'',
-			[
-				location.origin,
-				location.pathname,
-				params.toString() === '' ? '' : `?${params.toString()}`
-			].join('')
-		);
+			if (cls !== defaults.class) params.append('class', cls.toString());
+			const t = bitPack(points);
+			if (t !== bitPack(defaults.points)) params.append('points', t);
+			if (rows !== defaults.rows) params.append('rows', rows.toString());
+		});
 		// oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
 	}, [points, cls, rows, values, treesKey]);
 

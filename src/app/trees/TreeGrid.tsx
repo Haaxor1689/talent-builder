@@ -2,35 +2,30 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import cls from 'classnames';
-import { useSearchParams } from 'next/navigation';
-import { Fragment, useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 
 import Spinner from '#components/styled/Spinner.tsx';
 import TreeGridItem from '#components/styled/TreeGridItem.tsx';
+import useSearchParams from '#hooks/useSearchParams.ts';
 import { listInfiniteTalentTrees } from '#server/api/talentTree.actions.ts';
 import { TreesFilters } from '#server/schemas.ts';
 import { invoke } from '#utils/index.ts';
 
 const TreeGrid = () => {
-	const searchParams = useSearchParams();
-	const defaultValues = useMemo(() => {
-		const p = TreesFilters.safeParse(
-			Object.fromEntries(searchParams.entries())
-		);
-		return p.success ? p.data : TreesFilters.parse({});
-	}, [searchParams]);
+	const { params, ready } = useSearchParams(TreesFilters);
 
 	const trees = useInfiniteQuery({
-		queryKey: ['talentTrees', defaultValues],
+		queryKey: ['talentTrees', params],
 		queryFn: ({ pageParam }) =>
 			invoke(
 				listInfiniteTalentTrees({
-					...defaultValues,
+					...params,
 					limit: 15,
 					cursor: pageParam
 				})
 			),
 		initialPageParam: 0,
+		enabled: ready,
 		getNextPageParam: prev => prev.nextCursor,
 		staleTime: Infinity
 	});
@@ -48,7 +43,7 @@ const TreeGrid = () => {
 		// oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
 	}, [trees.isFetchingNextPage, trees.hasNextPage, trees.fetchNextPage]);
 
-	if (trees.isLoading)
+	if (!ready || trees.isLoading)
 		return (
 			<div className="haax-surface-6 grow items-center justify-center text-center text-blue-gray">
 				<Spinner className="icon-size-8" />

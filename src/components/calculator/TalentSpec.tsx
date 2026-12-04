@@ -9,7 +9,7 @@ import {
 	Workflow,
 	X
 } from 'lucide-react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { type BuildForm, type TalentForm } from '#server/schemas.ts';
@@ -58,12 +58,13 @@ const ClearPoints = ({ idx }: { idx: number }) => {
 const TreeOrderActions = ({ idx, treeIds }: Pick<Props, 'idx' | 'treeIds'>) => {
 	const { getValues } = useFormContext<BuildForm>();
 	const router = useRouter();
-	const pathname = usePathname();
-	const searchParams = useSearchParams();
-
 	const go = ({ ids, points }: { ids: string[]; points: number[][] }) =>
 		router.push(
-			`${pathname}?${withTrees(new URLSearchParams(searchParams), ids, points)}`
+			`${window.location.pathname}?${withTrees(
+				new URLSearchParams(window.location.search),
+				ids,
+				points
+			)}`
 		);
 
 	const move = (to: number) =>

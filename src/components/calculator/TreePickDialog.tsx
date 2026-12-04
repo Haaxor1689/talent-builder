@@ -3,7 +3,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import cls from 'classnames';
 import { ListFilter } from 'lucide-react';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { type ComponentProps, Fragment, useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
@@ -27,7 +27,6 @@ type Props = {
 
 const TreePickDialog = ({ idx, treeIds, trigger }: Props) => {
 	const pathname = usePathname();
-	const searchParams = useSearchParams();
 
 	const calculatorClass = useWatch<BuildForm, 'class'>({
 		name: 'class'
@@ -108,7 +107,7 @@ const TreePickDialog = ({ idx, treeIds, trigger }: Props) => {
 									key={item.id}
 									item={item}
 									href={`${pathname}?${withTrees(
-										new URLSearchParams(searchParams),
+										new URLSearchParams(window.location.search),
 										Object.assign([...treeIds], { [idx]: item.id })
 									)}`}
 									onClick={closeDialog}

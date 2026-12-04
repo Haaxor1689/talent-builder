@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 	alternates: { canonical: '/' }
 };
 
-const Page = async () => (
+const Page = () => (
 	<>
 		<div className="flex min-h-[65vh] flex-col items-center justify-center gap-6 pt-6 md:pt-20">
 			<div className="-mb-6 flex max-w-62.5 flex-wrap items-center justify-center gap-3 md:max-w-none">

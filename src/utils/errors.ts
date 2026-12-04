@@ -45,7 +45,7 @@ type Errors = {
 		: never;
 }[keyof typeof Errors];
 
-export const isErrors = (error: unknown): error is Error =>
+const isErrors = (error: unknown): error is Error =>
 	error instanceof Error && error.name === 'AppError';
 
 export const getError = (obj: unknown): Errors => {

@@ -8,24 +8,11 @@ import iconListRaw from '#assets/icon-list.json';
 import { type ProcedureResult } from '#server/helpers.ts';
 import { type Talents } from '#server/schemas.ts';
 
-import { Errors, isErrors } from './errors';
-
 export const zodResolver = <In extends FieldValues, Out extends FieldValues>(
 	schema: z.ZodType<Out, In>
 ): Resolver<Out, In> => resolver(schema as never);
 export const nullableInput = {
 	setValueAs: (v: unknown) => (v === '' ? null : v)
-};
-
-export const downloadBlob = (blob: Blob, title: string) => {
-	const url = window.URL.createObjectURL(blob);
-	const link = document.createElement('a');
-
-	link.href = url;
-	link.download = title;
-
-	link.click();
-	setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 
 export const getLastUpdatedString = (date: Date) => {
@@ -109,30 +96,6 @@ export const elementToPng = async (element: HTMLElement, name: string) => {
 	link.download = `${name}.png`;
 	link.href = dataUrl;
 	link.click();
-};
-
-export const safeJsonParse = <T extends z.ZodType>({
-	text,
-	schema,
-	errorMessage: message
-}: {
-	text: string;
-	schema: T;
-	errorMessage?: string;
-}) => {
-	try {
-		const json = JSON.parse(text) as unknown;
-		const parsed = schema.safeParse(json);
-		if (!parsed.success)
-			throw Errors.schemaValidation({
-				message,
-				error: parsed.error,
-				data: json
-			});
-		return parsed.data as z.infer<T>;
-	} catch (err) {
-		throw isErrors(err) ? err : Errors.jsonParse({ message, data: text });
-	}
 };
 
 export const invoke = <T>(value: Promise<ProcedureResult<T>>) =>

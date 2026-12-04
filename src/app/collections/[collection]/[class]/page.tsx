@@ -8,6 +8,7 @@ import ClassNotes from '#components/collection/ClassNotes.tsx';
 import TextButton from '#components/styled/TextButton.tsx';
 import { env } from '#env.js';
 import { getCollection, getCollectionTree } from '#server/api/collection.ts';
+import { CalculatorParams } from '#server/schemas.ts';
 import { getClassTabCount } from '#utils/collection.ts';
 import { classMask, getIconPath, invoke, maskToClass } from '#utils/index.ts';
 
@@ -51,11 +52,15 @@ export const generateMetadata = async ({
 	};
 };
 
-const TalentTreePage = async ({ params }: Props) => {
+const TalentTreePage = async ({ params, searchParams }: Props) => {
 	const parsed = ParamsSchema.safeParse(await params);
 	if (!parsed.success) {
 		return notFound();
 	}
+	const search = CalculatorParams.safeParse(await searchParams);
+	const initialSearch = search.success
+		? search.data
+		: CalculatorParams.parse({});
 
 	const collection = await invoke(
 		getCollection({ slugOrId: parsed.data.collection })
@@ -95,6 +100,7 @@ const TalentTreePage = async ({ params }: Props) => {
 				classIds={classIds}
 				trees={trees}
 				treeIds={treeIds}
+				initialSearch={initialSearch}
 				values={{
 					class: parsed.data.class,
 					rows: Math.max(
