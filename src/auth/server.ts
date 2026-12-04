@@ -1,3 +1,4 @@
+import { defineRequestState, hasRequestState } from '@better-auth/core/context';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2';
 import { betterAuth } from 'better-auth';
 import { revalidateTag } from 'next/cache';
@@ -10,7 +11,16 @@ import { missingTag } from '#server/cacheTags.ts';
 import { db } from '#server/db/index.ts';
 import { type UserRole, UserRoles } from '#server/db/schema.ts';
 
-import { applyDiscordRole, setDiscordRole } from './discordRoleSync';
+// Protected fields are filtered from OAuth mappings before user hooks run.
+const discordRole = defineRequestState<UserRole | undefined>(() => undefined);
+
+export const setDiscordRole = (role: UserRole) => discordRole.set(role);
+
+export const applyDiscordRole = async () => {
+	if (!(await hasRequestState())) return;
+	const role = await discordRole.get();
+	if (role !== undefined) return { data: { role } };
+};
 
 export const auth = betterAuth({
 	baseURL: env.DEPLOY_URL,
