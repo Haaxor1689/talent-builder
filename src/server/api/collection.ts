@@ -15,7 +15,7 @@ import { canView } from '#utils/auth.ts';
 import { columns, createdBy, getUser, slugOrId } from '.';
 
 const findCollectionByIdOrSlug = (value: string) =>
-	db.query.collections.findFirst({
+	db.query.collection.findFirst({
 		where: slugOrId(value),
 		...columns('id', 'assignedTrees', 'createdById')
 	});
@@ -41,7 +41,7 @@ export const getCollectionTree = serverFunction({
 		const treeId = collection.assignedTrees[key];
 		if (!treeId) return undefined;
 
-		const tree = await db.query.talentTrees.findFirst({
+		const tree = await db.query.talentTree.findFirst({
 			where: { id: treeId }
 		});
 		if (tree) tagDependencies(treeTags(tree));
@@ -60,7 +60,7 @@ export const getCollection = serverFunction({
 		'use cache';
 		cacheLife('weeks');
 
-		const r = await db.query.collections.findFirst({
+		const r = await db.query.collection.findFirst({
 			where: slugOrId(input.slugOrId),
 			with: createdBy
 		});
@@ -88,7 +88,7 @@ export const getCollectionTrees = serverFunction({
 		}
 		tagDependencies(collectionTags(collection));
 
-		const items = await db.query.collectionTrees.findMany({
+		const items = await db.query.collectionTree.findMany({
 			where: { collectionId: collection.id },
 			with: { tree: { with: createdBy } }
 		});

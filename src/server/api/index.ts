@@ -22,7 +22,7 @@ export const getUser: GetUser = cache(async (min?: UserRole) => {
 export const uniqueSlugException = (e: unknown) => {
 	if (
 		e instanceof Error &&
-		e.message.match(/UNIQUE constraint failed: talent-builder_[^.]+\.slug/)
+		e.message.match(/UNIQUE constraint failed: [^.]+\.slug/)
 	)
 		throw Errors.generic({
 			message:

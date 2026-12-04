@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { env } from '#env.js';
 import { db } from '#server/db/index.ts';
-import { kofiSupporters, user } from '#server/db/schema.ts';
+import { kofiSupporter, user } from '#server/db/schema.ts';
 
 const KofiPayload = z.object({
 	verification_token: z.string(),
@@ -38,7 +38,7 @@ export const POST = async (req: NextRequest) => {
 	if (!discord_userid) return new NextResponse(null, { status: 200 });
 
 	await db
-		.insert(kofiSupporters)
+		.insert(kofiSupporter)
 		.values({ discordId: discord_userid, createdAt: new Date() })
 		.onConflictDoNothing();
 

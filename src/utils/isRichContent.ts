@@ -1,6 +1,6 @@
 import { type InferSelectModel } from 'drizzle-orm';
 
-import { type talentTrees, type collections } from '#server/db/schema.ts';
+import { type talentTree, type collection } from '#server/db/schema.ts';
 
 const normalizeText = (value: string | null | undefined) =>
 	(value ?? '')
@@ -12,7 +12,7 @@ export const isRichTreeContent = (
 	{
 		notes,
 		talents
-	}: Pick<InferSelectModel<typeof talentTrees>, 'notes' | 'talents'>,
+	}: Pick<InferSelectModel<typeof talentTree>, 'notes' | 'talents'>,
 	minLength = 5000
 ) => {
 	const normalizedNotes = normalizeText(notes);
@@ -30,7 +30,7 @@ export const isRichTreeContent = (
 export const isRichCollectionContent = (
 	{
 		assignedTrees
-	}: Pick<InferSelectModel<typeof collections>, 'assignedTrees'>,
+	}: Pick<InferSelectModel<typeof collection>, 'assignedTrees'>,
 	requiredAssignedTrees = 9
 ) => {
 	if (!assignedTrees) return false;

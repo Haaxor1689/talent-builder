@@ -6,43 +6,43 @@ export const relations = defineRelations(schema, r => ({
 	account: {},
 	session: {},
 	verification: {},
-	kofiSupporters: {},
+	kofiSupporter: {},
 	user: {
-		trees: r.many.talentTrees(),
-		builds: r.many.savedBuilds(),
-		collections: r.many.collections()
+		trees: r.many.talentTree(),
+		builds: r.many.savedBuild(),
+		collections: r.many.collection()
 	},
-	talentTrees: {
+	talentTree: {
 		createdBy: r.one.user({
-			from: r.talentTrees.createdById,
+			from: r.talentTree.createdById,
 			to: r.user.id,
 			optional: false
 		}),
-		collectionTrees: r.many.collectionTrees()
+		collectionTrees: r.many.collectionTree()
 	},
-	collections: {
+	collection: {
 		createdBy: r.one.user({
-			from: r.collections.createdById,
+			from: r.collection.createdById,
 			to: r.user.id,
 			optional: false
 		}),
-		collectionTrees: r.many.collectionTrees()
+		collectionTrees: r.many.collectionTree()
 	},
-	collectionTrees: {
-		collection: r.one.collections({
-			from: r.collectionTrees.collectionId,
-			to: r.collections.id,
+	collectionTree: {
+		collection: r.one.collection({
+			from: r.collectionTree.collectionId,
+			to: r.collection.id,
 			optional: false
 		}),
-		tree: r.one.talentTrees({
-			from: r.collectionTrees.treeId,
-			to: r.talentTrees.id,
+		tree: r.one.talentTree({
+			from: r.collectionTree.treeId,
+			to: r.talentTree.id,
 			optional: false
 		})
 	},
-	savedBuilds: {
+	savedBuild: {
 		createdBy: r.one.user({
-			from: r.savedBuilds.createdById,
+			from: r.savedBuild.createdById,
 			to: r.user.id,
 			optional: false
 		})

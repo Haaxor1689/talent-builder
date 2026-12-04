@@ -91,7 +91,7 @@ const getDiscordRole = async (userId: string) => {
 const getUserRole = async (userId: string): Promise<UserRole> => {
 	const [discordRole, kofi] = await Promise.all([
 		getDiscordRole(userId),
-		db.query.kofiSupporters.findFirst({ where: { discordId: userId } })
+		db.query.kofiSupporter.findFirst({ where: { discordId: userId } })
 	]);
 	if (discordRole !== 'user') return discordRole;
 	return kofi ? 'supporter' : 'user';

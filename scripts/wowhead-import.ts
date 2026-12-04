@@ -8,9 +8,9 @@ import { CollectionForm, TalentForm } from '#server/schemas.ts';
 const ownerId = '63ecb211-ef62-46a2-8688-06f4e999cfe0';
 const now = new Date();
 
-type CollectionInsert = typeof DbSchema.collections.$inferInsert;
-type TalentTreeInsert = typeof DbSchema.talentTrees.$inferInsert;
-type CollectionTreeInsert = typeof DbSchema.collectionTrees.$inferInsert;
+type CollectionInsert = typeof DbSchema.collection.$inferInsert;
+type TalentTreeInsert = typeof DbSchema.talentTree.$inferInsert;
+type CollectionTreeInsert = typeof DbSchema.collectionTree.$inferInsert;
 
 const versions = [
 	{
@@ -531,11 +531,11 @@ await db.transaction(async tx => {
 	if (!owner.length) throw new Error(`Database user ${ownerId} does not exist`);
 
 	const existingSlugs = await tx
-		.select({ id: schema.collections.id, slug: schema.collections.slug })
-		.from(schema.collections)
+		.select({ id: schema.collection.id, slug: schema.collection.slug })
+		.from(schema.collection)
 		.where(
 			inArray(
-				schema.collections.slug,
+				schema.collection.slug,
 				collectionRows
 					.map(row => row.slug)
 					.filter((slug): slug is string => !!slug)
@@ -552,10 +552,10 @@ await db.transaction(async tx => {
 		);
 
 	await tx
-		.insert(schema.collections)
+		.insert(schema.collection)
 		.values(collectionRows)
 		.onConflictDoUpdate({
-			target: schema.collections.id,
+			target: schema.collection.id,
 			set: {
 				name: sql`excluded.name`,
 				slug: sql`excluded.slug`,
@@ -569,10 +569,10 @@ await db.transaction(async tx => {
 		});
 	for (let offset = 0; offset < treeRows.length; offset += 20) {
 		await tx
-			.insert(schema.talentTrees)
+			.insert(schema.talentTree)
 			.values(treeRows.slice(offset, offset + 20))
 			.onConflictDoUpdate({
-				target: schema.talentTrees.id,
+				target: schema.talentTree.id,
 				set: {
 					name: sql`excluded.name`,
 					slug: sql`excluded.slug`,
@@ -588,7 +588,7 @@ await db.transaction(async tx => {
 	}
 	for (let offset = 0; offset < joinRows.length; offset += 100) {
 		await tx
-			.insert(schema.collectionTrees)
+			.insert(schema.collectionTree)
 			.values(joinRows.slice(offset, offset + 100))
 			.onConflictDoNothing();
 	}

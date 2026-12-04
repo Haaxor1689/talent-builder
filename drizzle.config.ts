@@ -9,6 +9,6 @@ export default defineConfig({
 		url: env.DATABASE_URL,
 		authToken: env.DATABASE_AUTH_TOKEN
 	},
-	tablesFilter: ['talent-builder_*'],
+	out: './drizzle',
 	verbose: true
 });

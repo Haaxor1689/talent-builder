@@ -11,7 +11,7 @@ import { UserRoles } from './schema';
 const db = drizzle.mock({ relations });
 
 await test('builds relational queries for tables without relationships', () => {
-	const supporter = db.query.kofiSupporters
+	const supporter = db.query.kofiSupporter
 		.findFirst({ where: { discordId: 'discord-id' } })
 		.toSQL();
 	const account = db.query.account
@@ -24,7 +24,7 @@ await test('builds relational queries for tables without relationships', () => {
 });
 
 await test('builds nested content and profile queries', () => {
-	const collectionTrees = db.query.collectionTrees
+	const collectionTrees = db.query.collectionTree
 		.findMany({
 			where: { collectionId: 'collection-id' },
 			with: { tree: { with: { createdBy: true } } }

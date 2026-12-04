@@ -4,14 +4,14 @@ import { Workflow } from 'lucide-react';
 import Link from 'next/link';
 
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
-import { type savedBuilds, type user } from '#server/db/schema.ts';
+import { type savedBuild, type user } from '#server/db/schema.ts';
 import { getLastUpdatedString, maskToClass } from '#utils/index.ts';
 
 import SpellIcon from '../styled/SpellIcon';
 import TextButton from '../styled/TextButton';
 import Tooltip from '../styled/Tooltip';
 
-type Props = typeof savedBuilds.$inferSelect & {
+type Props = typeof savedBuild.$inferSelect & {
 	href: string;
 	createdBy: Pick<typeof user.$inferSelect, 'image' | 'name' | 'role'>;
 };

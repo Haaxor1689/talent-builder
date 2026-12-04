@@ -2,14 +2,12 @@ import {
 	index,
 	integer,
 	primaryKey,
-	sqliteTableCreator,
+	sqliteTable,
 	text
 } from 'drizzle-orm/sqlite-core';
 import { nanoid } from 'nanoid';
 
 import { type Talents } from '#server/schemas.ts';
-
-export const sqliteTable = sqliteTableCreator(name => `talent-builder_${name}`);
 
 // Auth tables
 
@@ -91,7 +89,7 @@ export const verification = sqliteTable(
 	]
 );
 
-export const kofiSupporters = sqliteTable('kofiSupporter', {
+export const kofiSupporter = sqliteTable('kofiSupporter', {
 	discordId: text('discordId').primaryKey(),
 	createdAt: integer('createdAt', { mode: 'timestamp' }).notNull()
 });
@@ -101,7 +99,7 @@ export const kofiSupporters = sqliteTable('kofiSupporter', {
 export const ItemVisibility = ['public', 'private'] as const;
 export type ItemVisibilityType = (typeof ItemVisibility)[number];
 
-export const talentTrees = sqliteTable(
+export const talentTree = sqliteTable(
 	'talentTree',
 	{
 		id: text('id', { length: 36 })
@@ -141,7 +139,7 @@ export const talentTrees = sqliteTable(
 	]
 );
 
-export const collectionTrees = sqliteTable(
+export const collectionTree = sqliteTable(
 	'collectionTree',
 	{
 		collectionId: text('collectionId', { length: 11 }).notNull(),
@@ -154,7 +152,7 @@ export const collectionTrees = sqliteTable(
 	]
 );
 
-export const collections = sqliteTable(
+export const collection = sqliteTable(
 	'collection',
 	{
 		id: text('id', { length: 11 })
@@ -189,7 +187,7 @@ export const collections = sqliteTable(
 	]
 );
 
-export const savedBuilds = sqliteTable(
+export const savedBuild = sqliteTable(
 	'savedBuild',
 	{
 		id: text('id', { length: 10 })

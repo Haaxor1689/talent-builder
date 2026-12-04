@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { bitPack, unpackPoints } from '#components/calculator/utils.ts';
 import { itemWriteTags } from '#server/cacheTags.ts';
 import { db } from '#server/db/index.ts';
-import { savedBuilds } from '#server/db/schema.ts';
+import { savedBuild } from '#server/db/schema.ts';
 import { serverFunction } from '#server/helpers.ts';
 import { BuildForm } from '#server/schemas.ts';
 import { canEdit } from '#utils/auth.ts';
@@ -22,13 +22,13 @@ export const upsertSavedBuild = serverFunction({
 	query: async (input, user) => {
 		const { points, ...restInput } = input;
 
-		const entry = await db.query.savedBuilds.findFirst({
+		const entry = await db.query.savedBuild.findFirst({
 			where: { id: restInput.id }
 		});
 
 		if (!entry) {
 			await db
-				.insert(savedBuilds)
+				.insert(savedBuild)
 				.values({
 					...restInput,
 					talents: bitPack(points),
@@ -44,13 +44,13 @@ export const upsertSavedBuild = serverFunction({
 				});
 
 			await db
-				.update(savedBuilds)
+				.update(savedBuild)
 				.set({
 					...omit(restInput, ['createdBy', 'createdById', 'createdAt']),
 					talents: bitPack(points),
 					updatedAt: new Date()
 				})
-				.where(eq(savedBuilds.id, restInput.id))
+				.where(eq(savedBuild.id, restInput.id))
 				.catch(uniqueSlugException);
 		}
 
@@ -61,7 +61,7 @@ export const upsertSavedBuild = serverFunction({
 		))
 			updateTag(tag);
 
-		const build = await db.query.savedBuilds.findFirst({
+		const build = await db.query.savedBuild.findFirst({
 			where: { id: restInput.id },
 			with: createdBy
 		});
@@ -77,7 +77,7 @@ export const deleteSavedBuild = serverFunction({
 	input: z.object({ id: z.string() }),
 	session: () => getUser('user').then(u => ({ id: u.id, role: u.role })),
 	query: async (input, user) => {
-		const entry = await db.query.savedBuilds.findFirst({
+		const entry = await db.query.savedBuild.findFirst({
 			where: { id: input.id }
 		});
 
@@ -86,7 +86,7 @@ export const deleteSavedBuild = serverFunction({
 				message: 'You do not have permission to delete this build'
 			});
 
-		await db.delete(savedBuilds).where(eq(savedBuilds.id, input.id));
+		await db.delete(savedBuild).where(eq(savedBuild.id, input.id));
 		updateTag(`savedBuilds:id:${input.id}`);
 	}
 });

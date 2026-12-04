@@ -19,7 +19,7 @@ const sitemap = async () => {
 	const baseUrl = new URL(env.DEPLOY_URL);
 
 	const [trees, collections, builds] = await Promise.all([
-		db.query.talentTrees.findMany({
+		db.query.talentTree.findMany({
 			where: { visibility: 'public' },
 			columns: {
 				id: true,
@@ -31,7 +31,7 @@ const sitemap = async () => {
 			},
 			orderBy: { updatedAt: 'desc' }
 		}),
-		db.query.collections.findMany({
+		db.query.collection.findMany({
 			where: { visibility: 'public' },
 			columns: {
 				id: true,
@@ -42,7 +42,7 @@ const sitemap = async () => {
 			},
 			orderBy: { updatedAt: 'desc' }
 		}),
-		db.query.savedBuilds.findMany({
+		db.query.savedBuild.findMany({
 			columns: {
 				id: true,
 				slug: true,

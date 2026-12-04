@@ -15,7 +15,7 @@ export const getOgInfo = serverFunction({
 		cacheLife('weeks');
 		cacheTag('talentTrees');
 
-		const talentTree = await db.query.talentTrees.findFirst({
+		const talentTree = await db.query.talentTree.findFirst({
 			where: slugOrId(input.id),
 			with: createdBy
 		});

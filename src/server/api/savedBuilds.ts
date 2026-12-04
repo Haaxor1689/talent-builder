@@ -14,7 +14,7 @@ export const getSavedBuild = serverFunction({
 		'use cache';
 		cacheLife('weeks');
 
-		const r = await db.query.savedBuilds.findFirst({
+		const r = await db.query.savedBuild.findFirst({
 			where: slugOrId(input.id),
 			with: createdBy
 		});
