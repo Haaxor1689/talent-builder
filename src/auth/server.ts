@@ -1,5 +1,5 @@
+import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2';
 import { betterAuth } from 'better-auth';
-import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { revalidateTag } from 'next/cache';
 import { headers } from 'next/headers';
 import { cache } from 'react';
@@ -9,6 +9,8 @@ import { env } from '#env.js';
 import { missingTag } from '#server/cacheTags.ts';
 import { db } from '#server/db/index.ts';
 import { type UserRole, UserRoles } from '#server/db/schema.ts';
+
+import { applyDiscordRole, setDiscordRole } from './discordRoleSync';
 
 export const auth = betterAuth({
 	baseURL: env.DEPLOY_URL,
@@ -21,12 +23,14 @@ export const auth = betterAuth({
 	databaseHooks: {
 		user: {
 			create: {
+				before: applyDiscordRole,
 				after: async user => {
 					revalidateTag(missingTag('users', user.id), { expire: 0 });
 					revalidateTag(`users:id:${user.id}`, { expire: 0 });
 				}
 			},
 			update: {
+				before: applyDiscordRole,
 				after: async user => revalidateTag(`users:id:${user.id}`, { expire: 0 })
 			}
 		}
@@ -36,14 +40,15 @@ export const auth = betterAuth({
 			clientId: env.AUTH_DISCORD_ID,
 			clientSecret: env.AUTH_DISCORD_SECRET,
 			overrideUserInfoOnSignIn: true,
-			mapProfileToUser: async profile => ({
-				id: profile.id,
-				name: profile.username,
-				email: profile.email,
-				emailVerified: profile.verified,
-				image: `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.webp`,
-				role: await getUserRole(profile.id)
-			})
+			mapProfileToUser: async profile => {
+				await setDiscordRole(await getUserRole(profile.id));
+				return {
+					name: profile.username,
+					email: profile.email,
+					emailVerified: profile.verified,
+					image: `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.webp`
+				};
+			}
 		}
 	}
 });
@@ -65,6 +70,7 @@ const getDiscordRole = async (userId: string) => {
 			`https://discord.com/api/guilds/${GUILD}/members/${userId}`,
 			{ headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` } }
 		);
+		if (!r.ok) return 'user';
 		const { roles } = MemberSchema.parse(await r.json());
 		return ROLES.find(({ id }) => roles.includes(id))?.role ?? 'user';
 	} catch {

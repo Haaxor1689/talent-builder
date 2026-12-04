@@ -10,6 +10,5 @@ export default defineConfig({
 		authToken: env.DATABASE_AUTH_TOKEN
 	},
 	tablesFilter: ['talent-builder_*'],
-	verbose: true,
-	strict: true
+	verbose: true
 });

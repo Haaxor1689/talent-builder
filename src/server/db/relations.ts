@@ -3,6 +3,10 @@ import { defineRelations } from 'drizzle-orm';
 import * as schema from './schema';
 
 export const relations = defineRelations(schema, r => ({
+	account: {},
+	session: {},
+	verification: {},
+	kofiSupporters: {},
 	user: {
 		trees: r.many.talentTrees(),
 		builds: r.many.savedBuilds(),

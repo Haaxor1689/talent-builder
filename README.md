@@ -15,7 +15,7 @@ Talent Builder is a Next.js app for building, sharing, and browsing custom WoW t
 ## Requirements
 
 - Bun 1.3+
-- A configured database URL and auth token
+- A local SQLite database for development, or a configured remote database URL and auth token
 
 ## Getting Started
 
@@ -37,9 +37,20 @@ On Windows PowerShell, use:
 Copy-Item .env.example .env
 ```
 
-3. Fill in values in .env.
+3. Fill in the non-database values in .env. The example uses the gitignored
+   local database file `dev.sqlite` and an empty database auth token.
 
-4. Start development server:
+4. Initialize the local database schema:
+
+```bash
+bun db:push
+```
+
+Drizzle Kit 1.0 no longer supports `--strict`. Use
+`bunx drizzle-kit push --explain` to review changes before pushing; the push
+command does not always prompt for confirmation.
+
+5. Start development server:
 
 ```bash
 bun dev
@@ -64,6 +75,8 @@ Required variables (see .env.example):
 
 Notes:
 
+- DATABASE_AUTH_TOKEN must be nonempty for remote databases; use an empty string for `file:` URLs.
+- Never use production database credentials in your local .env.
 - DEPLOY_URL should be your public app URL in production.
 - During local development, DEPLOY_URL can stay http://localhost:3000.
 
