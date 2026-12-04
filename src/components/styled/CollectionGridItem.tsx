@@ -4,10 +4,11 @@ import cls from 'classnames';
 import { EyeOff, LibraryBig } from 'lucide-react';
 import Link from 'next/link';
 
+import RelativeTime from '#components/styled/RelativeTime.tsx';
 import Tooltip from '#components/styled/Tooltip.tsx';
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
 import { type CollectionForm } from '#server/schemas.ts';
-import { getLastUpdatedString } from '#utils/index.ts';
+import { formatDateTime } from '#utils/index.ts';
 
 import SpellIcon from './SpellIcon';
 import TextButton from './TextButton';
@@ -32,8 +33,7 @@ const CollectionGridItem = ({ item, href }: Props) => {
 					)}
 					{date && (
 						<div className="whitespace-nowrap text-blue-gray">
-							Last updated:{' '}
-							<span>{new Date(date).toLocaleString('en-US')}</span>
+							Last updated: <span>{formatDateTime(date.toISOString())}</span>
 						</div>
 					)}
 					{item.createdBy && (
@@ -77,7 +77,11 @@ const CollectionGridItem = ({ item, href }: Props) => {
 							<UserAvatar image={item.createdBy?.image} />
 
 							<span className="shrink truncate overflow-hidden whitespace-nowrap text-blue-gray">
-								{date ? getLastUpdatedString(date) : 'Local only'}
+								{date ? (
+									<RelativeTime date={date.toISOString()} />
+								) : (
+									'Local only'
+								)}
 							</span>
 						</div>
 					</div>

@@ -47,6 +47,19 @@ export const getLastUpdatedString = (date: Date) => {
 	return `<1 minute ago`;
 };
 
+export const formatDate = (date: string) =>
+	new Intl.DateTimeFormat('en-US', {
+		dateStyle: 'medium',
+		timeZone: 'UTC'
+	}).format(new Date(date));
+
+export const formatDateTime = (date: string) =>
+	new Intl.DateTimeFormat('en-US', {
+		dateStyle: 'medium',
+		timeStyle: 'medium',
+		timeZone: 'UTC'
+	}).format(new Date(date));
+
 export const getTalentSum = (talentTree: Talents, rows: number) =>
 	Object.entries(talentTree).reduce(
 		(p, [i, n]) => (Number(i) >= rows * 4 ? p : p + (n?.ranks ?? 0)),

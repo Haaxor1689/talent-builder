@@ -4,16 +4,13 @@ import cls from 'classnames';
 import { CloudOff, EyeOff, Workflow } from 'lucide-react';
 import Link from 'next/link';
 
+import RelativeTime from '#components/styled/RelativeTime.tsx';
 import SpellIcon from '#components/styled/SpellIcon.tsx';
 import TextButton from '#components/styled/TextButton.tsx';
 import Tooltip from '#components/styled/Tooltip.tsx';
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
 import { type TalentForm } from '#server/schemas.ts';
-import {
-	getLastUpdatedString,
-	getTalentSum,
-	maskToClass
-} from '#utils/index.ts';
+import { formatDateTime, getTalentSum, maskToClass } from '#utils/index.ts';
 
 import { GameVersionLogo } from './GameVersion';
 
@@ -60,8 +57,7 @@ const TreeGridItem = ({
 					</div>
 					{date && (
 						<div className="whitespace-nowrap text-blue-gray">
-							Last updated:{' '}
-							<span>{new Date(date).toLocaleString('en-US')}</span>
+							Last updated: <span>{formatDateTime(date.toISOString())}</span>
 						</div>
 					)}
 					{item.createdBy && (
@@ -137,7 +133,11 @@ const TreeGridItem = ({
 								<CloudOff className="text-blue-gray" />
 							)}
 							<span className="shrink truncate overflow-hidden whitespace-nowrap text-blue-gray">
-								{date ? getLastUpdatedString(date) : 'Local only'}
+								{date ? (
+									<RelativeTime date={date.toISOString()} />
+								) : (
+									'Local only'
+								)}
 							</span>
 						</div>
 					</div>

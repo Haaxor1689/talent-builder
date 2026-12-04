@@ -9,7 +9,7 @@ import TextButton from '#components/styled/TextButton.tsx';
 import TreeGridItem from '#components/styled/TreeGridItem.tsx';
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
 import { getUserProfile } from '#server/api/users.ts';
-import { invoke } from '#utils/index.ts';
+import { formatDate, invoke } from '#utils/index.ts';
 
 type Props = { id: string };
 
@@ -50,11 +50,7 @@ const ProfilePage = async ({ id }: Props) => {
 					</UserRoleText>
 					{!!oldestTree && (
 						<p className="text-sm text-blue-gray">
-							Active since{' '}
-							{new Date(oldestTree).toLocaleDateString('en-US', {
-								year: 'numeric',
-								month: 'long'
-							})}
+							Active since {formatDate(oldestTree.toISOString())}
 						</p>
 					)}
 					<p className="text-sm text-blue-gray">

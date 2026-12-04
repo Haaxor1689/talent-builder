@@ -3,9 +3,10 @@
 import { Workflow } from 'lucide-react';
 import Link from 'next/link';
 
+import RelativeTime from '#components/styled/RelativeTime.tsx';
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
 import { type savedBuild, type user } from '#server/db/schema.ts';
-import { getLastUpdatedString, maskToClass } from '#utils/index.ts';
+import { formatDateTime, maskToClass } from '#utils/index.ts';
 
 import SpellIcon from '../styled/SpellIcon';
 import TextButton from '../styled/TextButton';
@@ -18,6 +19,7 @@ type Props = typeof savedBuild.$inferSelect & {
 
 const BuildGridItem = (item: Props) => {
 	const classInfo = maskToClass(item.class);
+	const date = (item.updatedAt ?? item.createdAt).toISOString();
 	return (
 		<Tooltip
 			tooltip={() => (
@@ -27,12 +29,7 @@ const BuildGridItem = (item: Props) => {
 						{classInfo?.name}
 					</h4>
 					<p className="whitespace-nowrap text-blue-gray">
-						Last updated:{' '}
-						<span>
-							{new Date(item.updatedAt ?? item.createdAt).toLocaleString(
-								'en-US'
-							)}
-						</span>
+						Last updated: <span>{formatDateTime(date)}</span>
 					</p>
 					<div className="flex items-center gap-1.5 text-blue-gray">
 						Author: <UserAvatar image={item.createdBy.image} />{' '}
@@ -66,7 +63,7 @@ const BuildGridItem = (item: Props) => {
 						</p>
 						<div className="flex items-center gap-1.5 truncate text-blue-gray">
 							<UserAvatar image={item.createdBy.image} />
-							{getLastUpdatedString(item.updatedAt ?? item.createdAt)}
+							<RelativeTime date={date} />
 						</div>
 					</div>
 				</Link>
