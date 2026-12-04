@@ -73,8 +73,8 @@ const CollectionsGrid = () => {
 
 	return (
 		<div className="haax-surface-3 grid items-start md:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
-			{collections.data?.pages.map((page, index) => (
-				<Fragment key={page.items[0]?.id ?? index}>
+			{collections.data?.pages.map(page => (
+				<Fragment key={page.items[0]?.id ?? 'empty'}>
 					{page.items.map(item => (
 						<CollectionGridItem
 							key={item.id}

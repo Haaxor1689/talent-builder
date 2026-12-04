@@ -15,9 +15,9 @@ export const contentType = 'image/webp';
 
 const Image = async ({ params }: PageProps<'/trees/[id]'>) => {
 	const { id } = await params;
-	const r = await fetch(`${env.DEPLOY_URL}/api/og/${id}`).then(
-		r => r.json() as Promise<ServerFunctionReturn<typeof getOgInfo>>
-	);
+	const res = await fetch(`${env.DEPLOY_URL}/api/og/${id}`);
+	if (!res.ok) notFound();
+	const r = (await res.json()) as ServerFunctionReturn<typeof getOgInfo>;
 	if (!r) notFound();
 	return await imageResponse(
 		<div

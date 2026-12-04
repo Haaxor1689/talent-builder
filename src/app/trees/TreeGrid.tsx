@@ -64,8 +64,8 @@ const TreeGrid = () => {
 
 	return (
 		<div className="haax-surface-3 grid items-start md:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
-			{trees.data?.pages.map((page, index) => (
-				<Fragment key={page.items[0]?.id ?? index}>
+			{trees.data?.pages.map(page => (
+				<Fragment key={page.items[0]?.id ?? 'empty'}>
 					{page.items.map(item => (
 						<TreeGridItem
 							key={item.id}

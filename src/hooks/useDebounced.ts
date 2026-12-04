@@ -1,13 +1,13 @@
 import { debounce, isEqual } from 'es-toolkit';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const useDebounced = <T>(value: T, wait = 300) => {
 	const [state, setState] = useState(value);
-	const debouncedRef = useRef(debounce(setState, wait));
+	const [debounced] = useState(() => debounce(setState, wait));
 	useEffect(() => {
 		if (isEqual(value, state)) return;
-		debouncedRef.current(value);
-	}, [value, state]);
+		debounced(value);
+	}, [value, state, debounced]);
 	return state;
 };
 

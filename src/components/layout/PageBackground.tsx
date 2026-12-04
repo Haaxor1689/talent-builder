@@ -64,6 +64,7 @@ const PageBackground = () => {
 	const [transition, setTransition] = useState(false);
 	const [images, setImages] = useState(source);
 
+	// eslint-disable-next-line react-doctor/effect-needs-cleanup -- fadeDuration < swapDuration; each fade finishes before the next, and cleanup clears all active timers.
 	useLayoutEffect(() => {
 		if (typeof window === 'undefined') return;
 		let timeout = setTimeout(() => setImages(shuffleArray(source)), 0);

@@ -58,9 +58,11 @@ export const randomBackground = async (): Promise<string | undefined> => {
 	const img = source[Math.floor(Math.random() * source.length)];
 	if (!img) return undefined;
 
-	const { default: sharp } = await import('sharp');
 	const imgResponse = await fetch(img);
+	if (!imgResponse.ok) return undefined;
 	const imgBuffer = await imgResponse.arrayBuffer();
+
+	const { default: sharp } = await import('sharp');
 
 	const maskPng = await sharp(
 		makeLinearFadeMaskRaw({
@@ -87,9 +89,9 @@ export const imageResponse = async (content: ReactElement) => {
 	const { default: sharp } = await import('sharp');
 
 	// Font
-	const fontinSans = await fetch(
-		`${env.DEPLOY_URL}/FontinSans-Regular.otf`
-	).then(res => res.arrayBuffer());
+	const fontRes = await fetch(`${env.DEPLOY_URL}/FontinSans-Regular.otf`);
+	if (!fontRes.ok) throw new Error(`Font fetch failed: ${fontRes.status}`);
+	const fontinSans = await fontRes.arrayBuffer();
 
 	const imgResponse = new ImageResponse(content, {
 		...imageSize,

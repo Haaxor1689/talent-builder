@@ -25,6 +25,7 @@ export const downloadBlob = (blob: Blob, title: string) => {
 	link.download = title;
 
 	link.click();
+	setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 
 export const getLastUpdatedString = (date: Date) => {

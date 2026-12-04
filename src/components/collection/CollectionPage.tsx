@@ -53,9 +53,8 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 			trees.find(r => r.id === treeId)
 		])
 	);
-	const unassigned = trees.filter(
-		r => !Object.values(assignedTrees).includes(r.id)
-	);
+	const assignedIds = new Set(Object.values(assignedTrees));
+	const unassigned = trees.filter(r => !assignedIds.has(r.id));
 
 	return (
 		<FormProvider {...form}>

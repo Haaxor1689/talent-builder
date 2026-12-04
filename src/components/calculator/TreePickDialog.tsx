@@ -99,8 +99,8 @@ const TreePickDialog = ({ idx, trigger }: Props) => {
 					containerClassName="max-h-135"
 					contentClassName="grid items-start gap-3 p-3 grid-cols-[repeat(auto-fill,minmax(280px,1fr))]"
 				>
-					{items.data?.pages.map((page, index) => (
-						<Fragment key={page.items[0]?.name ?? index}>
+					{items.data?.pages.map(page => (
+						<Fragment key={page.items[0]?.id ?? 'empty'}>
 							{page.items.map(item => (
 								<TreeGridItem
 									key={item.id}
