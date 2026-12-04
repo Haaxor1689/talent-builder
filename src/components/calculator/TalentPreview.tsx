@@ -19,7 +19,7 @@ import Tooltip from '../styled/Tooltip';
 
 type Props = {
 	i: number;
-	idx: 0 | 1 | 2;
+	idx: number;
 	talents: TalentForm['talents'];
 };
 
@@ -32,10 +32,11 @@ const TalentPreview = ({ i, idx, talents }: Props) => {
 
 	const rows = useWatch<BuildForm, 'rows'>({ name: 'rows' });
 	const points = useWatch<BuildForm, 'points'>({ name: 'points' });
-	const value = points[idx][i] ?? 0;
+	const treePoints = points[idx] ?? [];
+	const value = treePoints[i] ?? 0;
 
 	const row = Math.floor(i / 4);
-	const sums = points.map(p => p.reduce((acc, curr) => acc + curr, 0));
+	const sums = points.map(p => (p ?? []).reduce((acc, curr) => acc + curr, 0));
 	const pointsLeft = rows * 5 + 16 - sums.reduce((acc, curr) => acc + curr, 0);
 
 	const disabled =
@@ -44,7 +45,7 @@ const TalentPreview = ({ i, idx, talents }: Props) => {
 		// Not enough points spent in the tree to unlock the row
 		(sums[idx] ?? 0) < row * 5 ||
 		// Has unmet talent requirement
-		points[idx][field.requires ?? -1] !== talents[field.requires ?? -1]?.ranks;
+		treePoints[field.requires ?? -1] !== talents[field.requires ?? -1]?.ranks;
 
 	const increment = () => {
 		if (disabled || !field.ranks || pointsLeft === 0) return;
@@ -60,11 +61,11 @@ const TalentPreview = ({ i, idx, talents }: Props) => {
 			.map(([idx, t]) => (t?.requires === i ? Number(idx) : undefined))
 			.filter(t => t !== undefined);
 		// If the talent is required by another, prevent removing points
-		if (requiredBy.some(t => points[idx][t])) return;
+		if (requiredBy.some(t => treePoints[t])) return;
 
 		// Get current point sum in each row
 		const pointsPerRow = [...Array(rows).keys()].map(i =>
-			points[idx].slice(i * 4, i * 4 + 4).reduce((acc, curr) => acc + curr, 0)
+			treePoints.slice(i * 4, i * 4 + 4).reduce((acc, curr) => acc + curr, 0)
 		);
 
 		// Find the last row that has points spent in it

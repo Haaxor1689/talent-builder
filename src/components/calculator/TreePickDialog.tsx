@@ -17,13 +17,15 @@ import Input from '../form/Input';
 import Dialog, { closeDialog } from '../styled/Dialog';
 import ScrollArea from '../styled/ScrollArea';
 import Spinner from '../styled/Spinner';
+import { withTrees } from './treesUrl';
 
 type Props = {
 	idx: number;
+	treeIds: string[];
 	trigger: ComponentProps<typeof Dialog>['trigger'];
 };
 
-const TreePickDialog = ({ idx, trigger }: Props) => {
+const TreePickDialog = ({ idx, treeIds, trigger }: Props) => {
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
 
@@ -105,10 +107,10 @@ const TreePickDialog = ({ idx, trigger }: Props) => {
 								<TreeGridItem
 									key={item.id}
 									item={item}
-									href={`${pathname}?${new URLSearchParams({
-										...Object.fromEntries(searchParams.entries()),
-										[`t${idx}`]: item.id
-									})}`}
+									href={`${pathname}?${withTrees(
+										new URLSearchParams(searchParams),
+										Object.assign([...treeIds], { [idx]: item.id })
+									)}`}
 									onClick={closeDialog}
 									label="Pick tree"
 								/>

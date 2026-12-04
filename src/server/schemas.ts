@@ -1,7 +1,10 @@
 import { nanoid } from 'nanoid';
 import { z } from 'zod';
 
-import { bitUnpack, legacyBitUnpack } from '#components/calculator/utils.ts';
+import {
+	trimTrailingEmpty,
+	unpackPoints
+} from '#components/calculator/utils.ts';
 
 import { ItemVisibility, UserRoles } from './db/schema';
 
@@ -101,6 +104,8 @@ export type CollectionsFilters = z.infer<typeof CollectionsFilters>;
 
 export const CalculatorParams = z
 	.object({
+		trees: z.string().optional(),
+		// Legacy per-tree params, merged into `trees`
 		t0: z.string().optional(),
 		t1: z.string().optional(),
 		t2: z.string().optional(),
@@ -113,18 +118,24 @@ export const CalculatorParams = z
 		class: z.coerce.number().optional(),
 		rows: z.coerce.number().optional()
 	})
-	.transform(val => ({
-		t0: val.t0,
-		t1: val.t1,
-		t2: val.t2,
-		points: val.points
-			? bitUnpack(val.points)
-			: val.t
-				? legacyBitUnpack(val.t)
-				: undefined,
-		class: val.class ?? val.c,
-		rows: val.rows
-	}));
+	.transform(val => {
+		// Unset legacy slots stay `undefined` so they can fall back to a saved build
+		const legacyTrees = [val.t0, val.t1, val.t2];
+		const trees =
+			val.trees !== undefined
+				? val.trees.split(',')
+				: legacyTrees.some(id => id !== undefined)
+					? legacyTrees
+					: undefined;
+		const rawPoints = val.points ?? val.t;
+		return {
+			// An empty string is an explicitly empty slot, `undefined` is an unspecified one
+			trees: trees && trimTrailingEmpty(trees),
+			points: rawPoints === undefined ? undefined : unpackPoints(rawPoints),
+			class: val.class ?? val.c,
+			rows: val.rows
+		};
+	});
 
 export type CalculatorParams = z.infer<typeof CalculatorParams>;
 
@@ -134,9 +145,7 @@ export const BuildForm = z.object({
 	slug: z.string().nullish(),
 	class: z.number().default(0),
 	rows: z.number().min(1).max(11).default(7),
-	points: z
-		.tuple([z.array(z.number()), z.array(z.number()), z.array(z.number())])
-		.default([[], [], []]),
+	points: z.array(z.array(z.number())).default([[], [], []]),
 	createdById: z.string().nullable().default(null),
 	createdBy: z
 		.object({

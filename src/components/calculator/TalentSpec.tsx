@@ -1,6 +1,15 @@
 'use client';
 
-import { ExternalLink, NotebookPen, Workflow, X } from 'lucide-react';
+import {
+	ArrowLeft,
+	ArrowRight,
+	ExternalLink,
+	NotebookPen,
+	Trash2,
+	Workflow,
+	X
+} from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { type BuildForm, type TalentForm } from '#server/schemas.ts';
@@ -13,25 +22,27 @@ import SpellIcon from '../styled/SpellIcon';
 import TextButton from '../styled/TextButton';
 import TalentPreview from './TalentPreview';
 import TreePickDialog from './TreePickDialog';
+import { clearTree, swapTrees, withTrees } from './treesUrl';
 
 type Props = {
-	idx: 0 | 1 | 2;
+	idx: number;
+	treeIds: string[];
 	tree?: TalentForm;
 	canChangeTree?: boolean;
 };
 
-const PointsSpent = ({ idx, total }: { idx: 0 | 1 | 2; total: number }) => {
-	const points = useWatch<BuildForm, `points.${0 | 1 | 2}`>({
+const PointsSpent = ({ idx, total }: { idx: number; total: number }) => {
+	const points = useWatch<BuildForm, `points.${number}`>({
 		name: `points.${idx}`
 	});
 	return (
 		<span className="h3 text-blue-gray">
-			{points.reduce((acc, curr) => acc + curr, 0)} / {total}
+			{(points ?? []).reduce((acc, curr) => acc + curr, 0)} / {total}
 		</span>
 	);
 };
 
-const ClearPoints = ({ idx }: { idx: 0 | 1 | 2 }) => {
+const ClearPoints = ({ idx }: { idx: number }) => {
 	const { setValue } = useFormContext<BuildForm>();
 	return (
 		<TextButton
@@ -44,11 +55,83 @@ const ClearPoints = ({ idx }: { idx: 0 | 1 | 2 }) => {
 	);
 };
 
-const TalentSpec = ({ idx, tree, canChangeTree }: Props) =>
-	!tree ? (
+const TreeOrderActions = ({ idx, treeIds }: Pick<Props, 'idx' | 'treeIds'>) => {
+	const { getValues } = useFormContext<BuildForm>();
+	const router = useRouter();
+	const pathname = usePathname();
+	const searchParams = useSearchParams();
+
+	const go = ({ ids, points }: { ids: string[]; points: number[][] }) =>
+		router.push(
+			`${pathname}?${withTrees(new URLSearchParams(searchParams), ids, points)}`
+		);
+
+	const move = (to: number) =>
+		go(swapTrees(treeIds, getValues('points'), idx, to));
+	const remove = () => go(clearTree(treeIds, getValues('points'), idx));
+
+	return (
+		<>
+			<TextButton
+				icon={<ArrowLeft />}
+				title="Move tree left"
+				onClick={() => move(idx - 1)}
+				disabled={idx === 0}
+				className="text-sm text-blue-gray icon-size-4"
+			/>
+			<TextButton
+				icon={<ArrowRight />}
+				title="Move tree right"
+				onClick={() => move(idx + 1)}
+				disabled={idx >= treeIds.length - 1}
+				className="text-sm text-blue-gray icon-size-4"
+			/>
+			<TextButton
+				icon={<Trash2 />}
+				title="Remove tree"
+				onClick={remove}
+				className="text-sm text-red icon-size-4"
+			/>
+		</>
+	);
+};
+
+const TalentSpec = ({ idx, treeIds, tree, canChangeTree }: Props) =>
+	!tree && treeIds[idx] ? (
+		<div className="flex min-h-[50vh] grow flex-col border-blue-gray/20 first:border-r last:border-l">
+			<div className="flex grow flex-col items-center justify-center gap-2 p-12 text-center text-blue-gray">
+				<p className="h3 text-inherit">Tree not found</p>
+				<p className="max-w-full truncate text-sm" title={treeIds[idx]}>
+					{treeIds[idx]}
+				</p>
+				<p className="text-sm">
+					It may have been deleted or you may not have access to it.
+				</p>
+			</div>
+			{canChangeTree && (
+				<div className="flex justify-center gap-2 pb-3">
+					<TreePickDialog
+						idx={idx}
+						treeIds={treeIds}
+						trigger={open => (
+							<TextButton
+								icon={<Workflow />}
+								onClick={open}
+								className="text-sm text-blue-gray icon-size-4"
+							>
+								Change tree
+							</TextButton>
+						)}
+					/>
+					<TreeOrderActions idx={idx} treeIds={treeIds} />
+				</div>
+			)}
+		</div>
+	) : !tree ? (
 		<div className="min-h-[50vh] grow border-blue-gray/20 first:border-r last:border-l">
 			<TreePickDialog
 				idx={idx}
+				treeIds={treeIds}
 				trigger={open => (
 					<TextButton
 						onClick={open}
@@ -96,6 +179,7 @@ const TalentSpec = ({ idx, tree, canChangeTree }: Props) =>
 				{canChangeTree && (
 					<TreePickDialog
 						idx={idx}
+						treeIds={treeIds}
 						trigger={open => (
 							<TextButton
 								icon={<Workflow />}
@@ -131,6 +215,11 @@ const TalentSpec = ({ idx, tree, canChangeTree }: Props) =>
 				)}
 				<ClearPoints idx={idx} />
 			</div>
+			{canChangeTree && (
+				<div className="flex justify-center gap-2 pb-3">
+					<TreeOrderActions idx={idx} treeIds={treeIds} />
+				</div>
+			)}
 		</div>
 	);
 

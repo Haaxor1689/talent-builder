@@ -5,11 +5,7 @@ import { cacheTag } from 'next/cache';
 type Category = 'users' | 'talentTrees' | 'savedBuilds' | 'collections';
 type ContentCategory = Exclude<Category, 'users'>;
 type Item = { id: string; createdById: string | null };
-type Build = Item & {
-	tree0Id: string | null;
-	tree1Id: string | null;
-	tree2Id: string | null;
-};
+type Build = Item & { treeIds: (string | null)[] };
 type Collection = Item & { assignedTrees: Record<string, string> };
 
 export const missingTag = (category: Category, input: string) => {
@@ -28,7 +24,7 @@ export const tagDependencies = (tags: Iterable<string>) => {
 };
 
 const treeReferenceTags = (ids: (string | null)[]) =>
-	ids.filter(id => id !== null).map(id => `talentTrees:id:${id}`);
+	ids.filter(id => !!id).map(id => `talentTrees:id:${id}`);
 
 const itemTags = (category: Category, item: Item) => [
 	category,
@@ -40,7 +36,7 @@ export const treeTags = (tree: Item) => itemTags('talentTrees', tree);
 
 export const buildTags = (build: Build) => [
 	...itemTags('savedBuilds', build),
-	...treeReferenceTags([build.tree0Id, build.tree1Id, build.tree2Id])
+	...treeReferenceTags(build.treeIds)
 ];
 
 export const collectionTags = (collection: Collection) => [

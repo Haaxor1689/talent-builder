@@ -5,6 +5,7 @@ type Props = {
 	ref?: React.RefObject<HTMLDivElement | null>;
 	containerClassName?: string;
 	contentClassName?: string;
+	contentStyle?: React.CSSProperties;
 	children: React.ReactNode;
 };
 
@@ -22,7 +23,8 @@ const ScrollArea = ({
 	ref,
 	children,
 	containerClassName,
-	contentClassName
+	contentClassName,
+	contentStyle
 }: Props) => (
 	<Base.Root
 		className={cls(
@@ -31,7 +33,9 @@ const ScrollArea = ({
 		)}
 	>
 		<Base.Viewport className="shrink grow" ref={ref}>
-			<Base.Content className={contentClassName}>{children}</Base.Content>
+			<Base.Content className={contentClassName} style={contentStyle}>
+				{children}
+			</Base.Content>
 		</Base.Viewport>
 		<Scrollbar orientation="vertical" />
 		<Scrollbar orientation="horizontal" />

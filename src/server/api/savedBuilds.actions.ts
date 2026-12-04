@@ -5,7 +5,7 @@ import { omit } from 'es-toolkit';
 import { updateTag } from 'next/cache';
 import { z } from 'zod';
 
-import { bitPack } from '#components/calculator/utils.ts';
+import { bitPack, unpackPoints } from '#components/calculator/utils.ts';
 import { itemWriteTags } from '#server/cacheTags.ts';
 import { db } from '#server/db/index.ts';
 import { savedBuilds } from '#server/db/schema.ts';
@@ -17,11 +17,7 @@ import { Errors } from '#utils/errors.ts';
 import { createdBy, getUser, uniqueSlugException } from './index';
 
 export const upsertSavedBuild = serverFunction({
-	input: BuildForm.extend({
-		tree0Id: z.string(),
-		tree1Id: z.string(),
-		tree2Id: z.string()
-	}),
+	input: BuildForm.extend({ treeIds: z.array(z.string()).min(1) }),
 	session: () => getUser('user').then(u => ({ id: u.id, role: u.role })),
 	query: async (input, user) => {
 		const { points, ...restInput } = input;
@@ -72,10 +68,7 @@ export const upsertSavedBuild = serverFunction({
 
 		return {
 			...build,
-			points: build?.talents
-				.split('-')
-				// oxlint-disable-next-line typescript/no-misused-spread
-				.map(p => [...p].map(v => Number(v))) as [number[], number[], number[]]
+			points: build ? unpackPoints(build.talents) : undefined
 		};
 	}
 });

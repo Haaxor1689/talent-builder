@@ -8,6 +8,7 @@ import ClassNotes from '#components/collection/ClassNotes.tsx';
 import TextButton from '#components/styled/TextButton.tsx';
 import { env } from '#env.js';
 import { getCollection, getCollectionTree } from '#server/api/collection.ts';
+import { getClassTabCount } from '#utils/collection.ts';
 import { classMask, getIconPath, invoke, maskToClass } from '#utils/index.ts';
 
 type Props = PageProps<'/collections/[collection]/[class]'>;
@@ -56,24 +57,28 @@ const TalentTreePage = async ({ params }: Props) => {
 		return notFound();
 	}
 
-	const [collection, tree0, tree1, tree2] = await Promise.all([
-		invoke(getCollection({ slugOrId: parsed.data.collection })),
-		invoke(getCollectionTree({ ...parsed.data, index: 0 })),
-		invoke(getCollectionTree({ ...parsed.data, index: 1 })),
-		invoke(getCollectionTree({ ...parsed.data, index: 2 }))
-	] as const);
+	const collection = await invoke(
+		getCollection({ slugOrId: parsed.data.collection })
+	);
 	if (!collection) return notFound();
 
-	const trees: [typeof tree0, typeof tree1, typeof tree2] = [
-		tree0,
-		tree1,
-		tree2
-	];
+	const tabCount = getClassTabCount(
+		collection.assignedTrees,
+		parsed.data.class
+	);
+	const treeIds = Array.from(
+		{ length: tabCount },
+		(_, index) =>
+			collection.assignedTrees[`${parsed.data.class}:${index}`] ?? ''
+	);
+	const trees = await Promise.all(
+		treeIds.map((id, index) =>
+			id ? invoke(getCollectionTree({ ...parsed.data, index })) : undefined
+		)
+	);
 	const classIds = Object.keys(classMask)
 		.map(Number)
-		.filter(classId =>
-			[0, 1, 2].some(tab => collection.assignedTrees[`${classId}:${tab}`])
-		);
+		.filter(classId => getClassTabCount(collection.assignedTrees, classId) > 0);
 
 	return (
 		<>
@@ -89,9 +94,12 @@ const TalentTreePage = async ({ params }: Props) => {
 				urlBase={`/collections/${parsed.data.collection}/`}
 				classIds={classIds}
 				trees={trees}
+				treeIds={treeIds}
 				values={{
 					class: parsed.data.class,
-					rows: Math.max(...trees.map(t => t?.rows ?? 7))
+					rows: Math.max(
+						...(trees.length ? trees : [undefined]).map(t => t?.rows ?? 7)
+					)
 				}}
 				footer={
 					<ClassNotes collection={collection} classId={parsed.data.class} />

@@ -1,5 +1,12 @@
 import { logger } from '#utils/index.ts';
 
+/** Drops empty entries from the end of a list, keeping empty slots in between. */
+export const trimTrailingEmpty = <T>(list: T[]) => {
+	const copy = [...list];
+	while (copy.length && !copy[copy.length - 1]) copy.pop();
+	return copy;
+};
+
 export const bitPack = (raw: number[][]): string =>
 	raw
 		// oxlint-disable-next-line array-callback-return
@@ -30,18 +37,17 @@ export const bitPack = (raw: number[][]): string =>
 
 			return btoa(String.fromCharCode(...byteArray)).replace(/=+$/, '');
 		})
-		.join('-');
+		.join('-')
+		.replace(/-+$/, '');
 
-export const legacyBitUnpack = (str: string): number[][] =>
-	// oxlint-disable-next-line typescript/no-misused-spread
-	str?.split('-').map(t => [...t].map(Number)) as never;
+const LEGACY_POINTS = /^[0-7]*(-[0-7]*)*$/;
 
-export const bitUnpack = (raw: string): number[][] => {
-	if (!raw) return [[], [], []];
+// Old format: ranks written as plain digits, one group per tree ("0123-45-")
+const legacyBitUnpack = (str: string): number[][] =>
+	str.split('-').map(t => Array.from(t, Number));
 
-	const trees = raw.split('-');
-	if (trees.length !== 3) throw new Error('Invalid Base64 format');
-	return trees.map(tree => {
+const bitUnpack = (raw: string): number[][] =>
+	raw.split('-').map(tree => {
 		if (!tree) return [];
 
 		// Properly pad Base64 string before decoding
@@ -52,10 +58,9 @@ export const bitUnpack = (raw: string): number[][] => {
 
 		try {
 			// Convert Base64 string to binary string
-			// oxlint-disable-next-line typescript/no-misused-spread
-			const binaryString = [...atob(padded)]
-				.map(char => char.charCodeAt(0).toString(2).padStart(8, '0'))
-				.join('');
+			const binaryString = Array.from(atob(padded), char =>
+				char.charCodeAt(0).toString(2).padStart(8, '0')
+			).join('');
 
 			// Convert binary string to raw values (exact 3-bit groups only)
 			return (binaryString.match(/.{3}/g) ?? []).map(bits => parseInt(bits, 2));
@@ -64,4 +69,14 @@ export const bitUnpack = (raw: string): number[][] => {
 			return []; // Return empty array on decoding error
 		}
 	});
+
+/**
+ * Unpacks points written by `bitPack` or in the old digit format. A string made
+ * only of the digits 0-7 and dashes is treated as the old format; a packed
+ * string would need every character to land in that range, which real builds
+ * practically never do.
+ */
+export const unpackPoints = (raw: string): number[][] => {
+	if (!raw) return [[], [], []];
+	return LEGACY_POINTS.test(raw) ? legacyBitUnpack(raw) : bitUnpack(raw);
 };

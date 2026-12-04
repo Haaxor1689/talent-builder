@@ -25,11 +25,11 @@ export const generateMetadata = async ({
 			alternates: { canonical: '/calculator' }
 		};
 
-	const trees = await Promise.all([
-		invoke(getTalentTree({ slugOrId: parsed.data.t0 })),
-		invoke(getTalentTree({ slugOrId: parsed.data.t1 })),
-		invoke(getTalentTree({ slugOrId: parsed.data.t2 }))
-	] as const);
+	const trees = await Promise.all(
+		(parsed.data.trees ?? []).map(slugOrId =>
+			slugOrId ? invoke(getTalentTree({ slugOrId })) : undefined
+		)
+	);
 
 	const classInfo = maskToClass(parsed.data.class);
 	const className = classInfo ? `${classInfo.name} ` : '';
@@ -51,16 +51,17 @@ const Page = async ({ searchParams }: Props) => {
 	const parsed = CalculatorParams.safeParse(await searchParams);
 	if (!parsed.success) return notFound();
 
-	const trees = await Promise.all([
-		invoke(getTalentTree({ slugOrId: parsed.data.t0 })),
-		invoke(getTalentTree({ slugOrId: parsed.data.t1 })),
-		invoke(getTalentTree({ slugOrId: parsed.data.t2 }))
-	] as const);
+	const treeIds = (parsed.data.trees ?? []).map(id => id ?? '');
+	const trees = await Promise.all(
+		treeIds.map(slugOrId =>
+			slugOrId ? invoke(getTalentTree({ slugOrId })) : undefined
+		)
+	);
 
 	return (
 		<>
 			<PageTitle title="Talent Calculator" />
-			<TalentCalculator trees={trees} isNew />
+			<TalentCalculator trees={trees} treeIds={treeIds} isNew />
 		</>
 	);
 };

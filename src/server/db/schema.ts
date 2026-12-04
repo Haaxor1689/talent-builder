@@ -198,10 +198,8 @@ export const savedBuilds = sqliteTable(
 		name: text('name', { length: 255 }).notNull(),
 		slug: text('slug', { length: 255 }).unique(),
 		class: integer('class').notNull(),
-		tree0Id: text('tree0Id', { length: 36 }).notNull(),
-		tree1Id: text('tree1Id', { length: 36 }).notNull(),
-		tree2Id: text('tree2Id', { length: 36 }).notNull(),
-		talents: text('talents', { length: 86 }).notNull(),
+		treeIds: text('treeIds', { mode: 'json' }).$type<string[]>().notNull(),
+		talents: text('talents').notNull(),
 		createdById: text('createdById', { length: 255 }).notNull(),
 		createdAt: integer('createdAt', { mode: 'timestamp' }).notNull(),
 		updatedAt: integer('updatedAt', { mode: 'timestamp' }).notNull()

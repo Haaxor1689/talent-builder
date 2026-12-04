@@ -17,13 +17,18 @@ import DeleteDialog from './DeleteDialog';
 import { bitPack } from './utils';
 
 type Props = {
-	trees: [TalentForm?, TalentForm?, TalentForm?];
+	treeIds: string[];
+	trees: (TalentForm | undefined)[];
 	isNew?: boolean;
 };
 
-const Actions = ({ trees, isNew }: Props) => {
+const Actions = ({ treeIds, trees, isNew }: Props) => {
 	const { register, getValues, reset, control } = useFormContext<BuildForm>();
 	const [isPending, startTransition] = useAsyncAction();
+	// Not-found trees are kept by id (and points), so only empty builds can't be saved
+	const canSave = treeIds.some(Boolean);
+	// Prefer the canonical id over a slug taken from the URL
+	const canonicalIds = treeIds.map((id, i) => trees[i]?.id ?? id);
 
 	const session = useSession();
 	const router = useRouter();
@@ -51,7 +56,7 @@ const Actions = ({ trees, isNew }: Props) => {
 							icon={<Save />}
 							title="Save build"
 							onClick={open}
-							disabled={isPending || trees.some(t => !t)}
+							disabled={isPending || !canSave}
 						/>
 					)}
 				>
@@ -77,9 +82,7 @@ const Actions = ({ trees, isNew }: Props) => {
 							const newBuild = await invoke(
 								upsertSavedBuild({
 									...values,
-									tree0Id: trees[0]?.id ?? '',
-									tree1Id: trees[1]?.id ?? '',
-									tree2Id: trees[2]?.id ?? ''
+									treeIds: canonicalIds
 								})
 							);
 							toast({ message: 'Build saved!', type: 'success' });
@@ -104,14 +107,12 @@ const Actions = ({ trees, isNew }: Props) => {
 								class: values.class.toString(),
 								points: bitPack(values.points),
 								rows: values.rows.toString(),
-								t0: trees[0]?.id ?? '',
-								t1: trees[1]?.id ?? '',
-								t2: trees[2]?.id ?? ''
+								trees: canonicalIds.join(',')
 							}).toString()}`;
 							toast({ message: 'New copy created!', type: 'success' });
 							router.push(newUrl);
 						})}
-						disabled={isPending || trees.some(t => !t)}
+						disabled={isPending || !canSave}
 					/>
 				)}
 

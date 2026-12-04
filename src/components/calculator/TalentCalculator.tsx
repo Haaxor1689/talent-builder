@@ -3,7 +3,7 @@
 import dedent from 'dedent';
 import { BookOpenText } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 
 import VersionPicker from '#components/form/VersionPicker.tsx';
@@ -26,7 +26,9 @@ import UrlSync from './UrlSync';
 const PointsSpent = () => {
 	const points = useWatch<BuildForm, 'points'>({ name: 'points' });
 	const rows = useWatch<BuildForm, 'rows'>({ name: 'rows' });
-	const sums = points.map(p => p.reduce((acc, curr) => acc + curr, 0));
+	const sums = Array.from(points, p =>
+		(p ?? []).reduce((acc, curr) => acc + curr, 0)
+	);
 	const reqLvl = sums.reduce((acc, curr) => acc + curr, 0);
 	const pointsLeft = rows * 5 + 16 - reqLvl;
 	return (
@@ -48,11 +50,14 @@ const PointsSpent = () => {
 	);
 };
 
+const MIN_SLOTS = 3;
+
 type Props = {
 	urlBase?: string;
 	classIds?: readonly number[];
 	values?: Partial<BuildForm>;
-	trees: [TalentForm?, TalentForm?, TalentForm?];
+	treeIds: string[];
+	trees: (TalentForm | undefined)[];
 	isNew?: boolean;
 	footer?: ReactNode;
 };
@@ -60,11 +65,11 @@ type Props = {
 const calculatorInstructionsText = dedent`
 # Calculator Basics
 
-The calculator is for build planning with existing trees. You can use it to allocate points across up to three trees, compare different distributions, and save your builds for later reference or sharing.
+The calculator is for build planning with existing trees. You can use it to allocate points across multiple trees, compare different distributions, and save your builds for later reference or sharing.
 
 1. **Pick a class:** in top left. This is purely for display and searching purposes and does not affect calculations.
 1. **Pick a game version:** in top right. This determines how many points you can spend and it also filters out the available trees to only those that are compatible with the selected version.
-1. **Select three trees:** to allocate points into. You can select from all public trees and your private trees (if signed in). You can also change the tree any time, open author's notes or clear the points with the buttons below the tree.
+1. **Select trees:** to allocate points into. A new empty slot appears after you fill the last one, so you can use as many trees as you need. You can select from all public trees and your private trees (if signed in). You can also change the tree any time, open author's notes or clear the points with the buttons below the tree.
 
 # Point Allocation
 
@@ -82,12 +87,14 @@ Signed in users can also save build templates. All saved builds are public and c
 const TalentCalculator = ({
 	urlBase,
 	classIds,
+	treeIds,
 	trees,
 	isNew,
 	values,
 	footer
 }: Props) => {
 	const searchParams = useSearchParams();
+	const slotCount = Math.max(MIN_SLOTS, treeIds.length + (urlBase ? 0 : 1));
 	const defaultValues = useMemo(() => {
 		const search = CalculatorParams.safeParse(
 			Object.fromEntries(searchParams.entries())
@@ -99,17 +106,34 @@ const TalentCalculator = ({
 			points: data.points ?? values?.points,
 			rows: data.rows ?? values?.rows
 		});
-		return p.success ? p.data : BuildForm.parse({});
-	}, [values, searchParams]);
+		const parsed = p.success ? p.data : BuildForm.parse({});
+		return {
+			...parsed,
+			points: Array.from(
+				{ length: Math.max(slotCount, parsed.points.length) },
+				(_, i) => parsed.points[i] ?? []
+			)
+		};
+	}, [values, searchParams, slotCount]);
 
 	const formProps = useForm({
 		defaultValues,
 		resolver: zodResolver(BuildForm)
 	});
 
+	// Re-sync points when the tree list changes (e.g. a tree was removed or moved)
+	const treesKey = treeIds.join(',');
+	const prevTreesKey = useRef(treesKey);
+	useEffect(() => {
+		if (prevTreesKey.current === treesKey) return;
+		prevTreesKey.current = treesKey;
+		formProps.reset({ ...formProps.getValues(), points: defaultValues.points });
+		// oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
+	}, [treesKey]);
+
 	return (
 		<FormProvider {...formProps}>
-			<UrlSync values={values} />
+			<UrlSync values={values} treeIds={treeIds} />
 			{urlBase && (
 				<ClassCalculatorsLinks urlBase={urlBase} classIds={classIds} />
 			)}
@@ -133,19 +157,23 @@ const TalentCalculator = ({
 
 				<ScrollArea
 					containerClassName="-m-3"
-					contentClassName="grid grid-cols-[repeat(3,minmax(min-content,1fr))]"
+					contentClassName="grid"
+					contentStyle={{
+						gridTemplateColumns: `repeat(${slotCount},minmax(min-content,1fr))`
+					}}
 				>
-					{([0, 1, 2] as const).map(i => (
+					{Array.from({ length: slotCount }, (_, i) => (
 						<TalentSpec
 							key={i}
 							idx={i}
+							treeIds={treeIds}
 							tree={trees[i]}
 							canChangeTree={!urlBase}
 						/>
 					))}
 				</ScrollArea>
 
-				<Actions trees={trees} isNew={isNew} />
+				<Actions treeIds={treeIds} trees={trees} isNew={isNew} />
 
 				{footer && (
 					<>

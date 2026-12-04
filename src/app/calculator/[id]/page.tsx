@@ -27,7 +27,9 @@ export const generateMetadata = async ({
 		title: `${savedBuild.name || cls?.name}`,
 		description: `Talent build created by ${authorName}`,
 		icons: [{ rel: 'icon', url: getIconPath(cls?.icon, env.DEPLOY_URL) }],
-		alternates: { canonical: `/calculator/${savedBuild.slug ?? savedBuild.id}` }
+		alternates: {
+			canonical: `/calculator/${savedBuild.slug ?? savedBuild.id}`
+		}
 	};
 };
 
@@ -40,13 +42,20 @@ const Page = async ({ params, searchParams }: Props) => {
 	const savedBuild = await invoke(getSavedBuild({ id }));
 	if (!savedBuild) return notFound();
 
-	const trees = await Promise.all([
-		invoke(getTalentTree({ slugOrId: parsed.data.t0 ?? savedBuild.tree0Id })),
-		invoke(getTalentTree({ slugOrId: parsed.data.t1 ?? savedBuild.tree1Id })),
-		invoke(getTalentTree({ slugOrId: parsed.data.t2 ?? savedBuild.tree2Id }))
-	] as const);
+	const paramTrees = parsed.data.trees ?? [];
+	const treeIds = Array.from(
+		{ length: Math.max(paramTrees.length, savedBuild.treeIds.length) },
+		(_, i) => paramTrees[i] ?? savedBuild.treeIds[i] ?? ''
+	);
+	const trees = await Promise.all(
+		treeIds.map(slugOrId =>
+			slugOrId ? invoke(getTalentTree({ slugOrId })) : undefined
+		)
+	);
 
-	return <TalentCalculator trees={trees} values={savedBuild} />;
+	return (
+		<TalentCalculator trees={trees} treeIds={treeIds} values={savedBuild} />
+	);
 };
 
 export default Page;

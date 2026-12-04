@@ -15,6 +15,7 @@ import { type getCollectionTrees } from '#server/api/collection.ts';
 import { type ServerFunctionReturn } from '#server/helpers.ts';
 import { CollectionForm } from '#server/schemas.ts';
 import { canEdit } from '#utils/auth.ts';
+import { getClassTabCount } from '#utils/collection.ts';
 import {
 	classMask,
 	maskToClass,
@@ -25,6 +26,8 @@ import {
 import CollectionNotes from './CollectionNotes';
 import DeleteDialog from './DeleteDialog';
 import SaveDialog from './SaveDialog';
+
+const MIN_TABS = 3;
 
 type Props = {
 	defaultValues: CollectionForm;
@@ -47,6 +50,13 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 	});
 
 	const classOrder = Object.keys(classMask).map(Number);
+	// Show one spare tab column to editors so another tree can be dropped in
+	const tabCount = Math.max(
+		MIN_TABS,
+		...classOrder.map(
+			classId => getClassTabCount(assignedTrees, classId) + (editable ? 1 : 0)
+		)
+	);
 	const assigned = new Map(
 		Object.entries(assignedTrees).map(([key, treeId]) => [
 			key,
@@ -96,9 +106,12 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 			<h2 className="-mb-3 haax-color text-center md:text-left">
 				Class trees:
 			</h2>
-			<div className="haax-surface-3 grid gap-3 md:grid-cols-[auto_1fr_1fr_1fr]">
+			<div
+				className="haax-surface-3 grid gap-3 md:grid-cols-[auto_repeat(var(--tabs),1fr)]"
+				style={{ '--tabs': tabCount } as React.CSSProperties}
+			>
 				{classOrder.flatMap(classId => {
-					const classTrees = [0, 1, 2].map(tab =>
+					const classTrees = Array.from({ length: tabCount }, (_, tab) =>
 						assigned.get(`${classId}:${tab}`)
 					);
 					const classInfo = maskToClass(classId);

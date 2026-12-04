@@ -23,9 +23,7 @@ await test('hits include entity, owner, and referenced IDs without missing tags'
 		buildTags({
 			id: 'build',
 			createdById: 'owner',
-			tree0Id: 'first',
-			tree1Id: null,
-			tree2Id: 'third'
+			treeIds: ['first', null, 'third']
 		}),
 		[
 			'savedBuilds',
