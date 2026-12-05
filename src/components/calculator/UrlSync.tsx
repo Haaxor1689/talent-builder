@@ -46,7 +46,7 @@ const UrlSync = ({
 			params.delete('rows');
 			params.delete('maxPoints');
 
-			if (cls !== defaults.class) params.append('class', cls.toString());
+			if (cls !== defaults.class) params.append('class', cls);
 			const t = bitPack(points);
 			if (t !== bitPack(defaults.points)) params.append('points', t);
 			if (rows !== defaults.rows) params.append('rows', rows.toString());

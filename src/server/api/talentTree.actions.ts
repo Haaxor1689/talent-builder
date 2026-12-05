@@ -53,7 +53,7 @@ export const listInfiniteTalentTrees = serverFunction({
 					},
 					{ name: input.name ? { like: `%${input.name}%` } : EmptyFilter },
 					{ createdById: whereAcc.length ? { in: whereAcc } : EmptyFilter },
-					{ class: input.class || EmptyFilter },
+					{ groupId: input.class || EmptyFilter },
 					{
 						rows:
 							// -1 represents "custom" version that is everything except known versions

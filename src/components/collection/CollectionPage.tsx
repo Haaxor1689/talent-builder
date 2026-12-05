@@ -22,17 +22,14 @@ import SpellIcon from '#components/styled/SpellIcon.tsx';
 import TextButton from '#components/styled/TextButton.tsx';
 import TreeGridItem from '#components/styled/TreeGridItem.tsx';
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
+import useTalentGroups from '#hooks/useTalentGroups.tsx';
 import { type getCollectionTrees } from '#server/api/collection.ts';
 import { type ServerFunctionReturn } from '#server/helpers.ts';
 import { CollectionForm } from '#server/schemas.ts';
 import { canEdit } from '#utils/auth.ts';
-import { getClassTabCount } from '#utils/collection.ts';
-import {
-	classMask,
-	maskToClass,
-	nullableInput,
-	zodResolver
-} from '#utils/index.ts';
+import { getCollectionGroupIds } from '#utils/classes.ts';
+import { getGroupTabCount } from '#utils/collection.ts';
+import { nullableInput, zodResolver } from '#utils/index.ts';
 
 import CollectionNotes from './CollectionNotes';
 import DeleteDialog from './DeleteDialog';
@@ -51,13 +48,15 @@ Set a maximum talent point limit for the collection's calculators, or leave it e
 
 Open the talent tree you want to add, select **Collections** in the top bar, then choose **Add** next to this collection. You can add trees to collections you have permission to edit.
 
+Tree visibility is not enforced inside collections. You can add a private tree to a public collection, and anyone who can open the collection can view and use that tree. The tree stays hidden from the general talent tree search, so it can only be found through the collection.
+
 # Organizing Trees
 
 Drag a tree between the class tabs and the unassigned trees area to organize the collection. Each class tab links to a calculator for the trees assigned to that class. Empty tabs can be used to add more trees.
 
 # Saving and Sharing
 
-Use **Save collection** to set the collection's name, URL, and visibility. Public collections can be shared by URL. Use the delete button to remove a collection you no longer need.
+Use **Save collection** to set the collection's name, URL, and visibility. Public collections are listed in the collection search, while private collections are hidden from listings but can still be opened by anyone with the URL. Use the delete button to remove a collection you no longer need.
 `;
 
 type Props = {
@@ -82,12 +81,13 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 		control: form.control
 	});
 
-	const classOrder = Object.keys(classMask).map(Number);
+	const { getGroup } = useTalentGroups();
+	const groupIds = getCollectionGroupIds(defaultValues.groupIds);
 	// Show one spare tab column to editors so another tree can be dropped in
 	const tabCount = Math.max(
 		MIN_TABS,
-		...classOrder.map(
-			classId => getClassTabCount(assignedTrees, classId) + (editable ? 1 : 0)
+		...groupIds.map(
+			groupId => getGroupTabCount(assignedTrees, groupId) + (editable ? 1 : 0)
 		)
 	);
 	const assigned = new Map(
@@ -164,22 +164,24 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 				contentClassName="grid gap-3 p-3 grid-cols-[max-content_repeat(var(--tabs),minmax(300px,1fr))]"
 				contentStyle={{ '--tabs': tabCount } as React.CSSProperties}
 			>
-				{classOrder.flatMap(classId => {
+				{groupIds.flatMap(classId => {
 					const classTrees = Array.from({ length: tabCount }, (_, tab) =>
 						assigned.get(`${classId}:${tab}`)
 					);
-					const classInfo = maskToClass(classId);
+					const classInfo = getGroup(classId);
 					const hasTrees = classTrees.some(Boolean);
 					const calculatorContent = classInfo && (
 						<>
 							<SpellIcon icon={classInfo.icon} className="size-12" />
-							<span style={{ color: classInfo.color }}>{classInfo.name}</span>
+							<span style={{ color: classInfo.color ?? undefined }}>
+								{classInfo.name}
+							</span>
 						</>
 					);
 					const calculatorLink = hasTrees ? (
 						<Link
 							key={`${classId}:calculator`}
-							href={`/collections/${defaultValues.slug ?? defaultValues.id}/${classInfo?.name.toLocaleLowerCase().replaceAll(' ', '-')}`}
+							href={`/collections/${defaultValues.slug ?? defaultValues.id}/${classInfo?.slug ?? classId}`}
 							title={`Open ${classInfo?.name ?? classId} talent calculator`}
 							className="flex flex-col items-center justify-center gap-1 p-4 pb-2 hocus:haax-highlight"
 						>

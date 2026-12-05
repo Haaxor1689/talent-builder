@@ -10,7 +10,15 @@ export const relations = defineRelations(schema, r => ({
 	user: {
 		trees: r.many.talentTree(),
 		builds: r.many.savedBuild(),
-		collections: r.many.collection()
+		collections: r.many.collection(),
+		groups: r.many.talentGroup()
+	},
+	talentGroup: {
+		createdBy: r.one.user({
+			from: r.talentGroup.createdById,
+			to: r.user.id,
+			optional: false
+		})
 	},
 	talentTree: {
 		createdBy: r.one.user({

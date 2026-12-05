@@ -5,8 +5,9 @@ import Link from 'next/link';
 
 import RelativeTime from '#components/styled/RelativeTime.tsx';
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
+import useTalentGroups from '#hooks/useTalentGroups.tsx';
 import { type savedBuild, type user } from '#server/db/schema.ts';
-import { formatDateTime, maskToClass } from '#utils/index.ts';
+import { formatDateTime } from '#utils/index.ts';
 
 import SpellIcon from '../styled/SpellIcon';
 import TextButton from '../styled/TextButton';
@@ -18,7 +19,8 @@ type Props = Omit<typeof savedBuild.$inferSelect, 'maxPoints'> & {
 };
 
 const BuildGridItem = (item: Props) => {
-	const classInfo = maskToClass(item.class);
+	const { getGroup } = useTalentGroups();
+	const classInfo = getGroup(item.class);
 	const date = (item.updatedAt ?? item.createdAt).toISOString();
 	return (
 		<Tooltip
@@ -56,14 +58,14 @@ const BuildGridItem = (item: Props) => {
 					<div className="flex flex-col gap-1 text-inherit">
 						<p
 							className="truncate text-lg text-inherit"
-							style={{ color: classInfo?.color }}
+							style={{ color: classInfo?.color ?? undefined }}
 						>
 							{item.name ? `${item.name} ` : ''}
 							{classInfo?.name}
 						</p>
 						<div className="flex items-center gap-1.5 truncate text-blue-gray">
 							<UserAvatar image={item.createdBy.image} />
-							<RelativeTime date={date} />
+							<RelativeTime date={date} className="text-inherit" />
 						</div>
 					</div>
 				</Link>

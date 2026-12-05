@@ -5,6 +5,7 @@ import {
 	trimTrailingEmpty,
 	unpackPoints
 } from '#components/calculator/utils.ts';
+import { normalizeGroupId } from '#utils/classes.ts';
 
 import { ItemVisibility, UserRoles } from './db/schema';
 
@@ -46,7 +47,7 @@ export const TalentForm = z.object({
 	icon: z.string().default('inv_misc_questionmark'),
 	name: z.string().default('New talent tree'),
 	slug: z.string().nullish(),
-	class: z.number().default(0),
+	groupId: z.preprocess(normalizeGroupId, z.string().default('')),
 	rows: z.number().min(1).max(11).default(7),
 	talents: Talents.default({}),
 	visibility: z.enum(ItemVisibility).nullable().default(null),
@@ -68,7 +69,7 @@ export type TalentForm = z.infer<typeof TalentForm>;
 export const TreesFilters = z.object({
 	name: z.string().optional().default(''),
 	from: z.string().optional().default(''),
-	class: z.coerce.number().optional().default(0),
+	class: z.preprocess(normalizeGroupId, z.string().default('')),
 	rows: z.coerce.number().optional()
 });
 export type TreesFilters = z.infer<typeof TreesFilters>;
@@ -81,6 +82,7 @@ export const CollectionForm = z.object({
 	visibility: z.enum(ItemVisibility).default('public'),
 	notes: z.string().nullable().default(null),
 	maxPoints: z.number().int().nonnegative().safe().optional(),
+	groupIds: z.array(z.string()).default([]),
 	assignedTrees: z.record(z.string(), z.string()).default({}),
 	classNotes: z.record(z.string(), z.string()).default({}),
 	createdById: z.string().nullable().default(null),
@@ -115,8 +117,9 @@ export const CalculatorParams = z
 			.regex(/^\d*-\d*-\d*$/)
 			.optional(),
 		points: z.string().optional(),
-		c: z.coerce.number().optional(),
-		class: z.coerce.number().optional(),
+		// Legacy `c` and numeric `class` masks are converted to class names
+		c: z.string().optional(),
+		class: z.string().optional(),
 		rows: z.coerce.number().optional(),
 		maxPoints: z
 			.union([
@@ -139,11 +142,12 @@ export const CalculatorParams = z
 					? legacyTrees
 					: undefined;
 		const rawPoints = val.points ?? val.t;
+		const rawClass = val.class ?? val.c;
 		return {
 			// An empty string is an explicitly empty slot, `undefined` is an unspecified one
 			trees: trees && trimTrailingEmpty(trees),
 			points: rawPoints === undefined ? undefined : unpackPoints(rawPoints),
-			class: val.class ?? val.c,
+			class: rawClass === undefined ? undefined : normalizeGroupId(rawClass),
 			rows: val.rows,
 			maxPoints: val.maxPoints
 		};
@@ -152,10 +156,10 @@ export const CalculatorParams = z
 export type CalculatorParams = z.infer<typeof CalculatorParams>;
 
 export const BuildForm = z.object({
-	id: z.string().default(nanoid(10)),
+	id: z.string().default(() => nanoid(10)),
 	name: z.string().default(''),
 	slug: z.string().nullish(),
-	class: z.number().default(0),
+	class: z.preprocess(normalizeGroupId, z.string().default('')),
 	rows: z.number().min(1).max(11).default(7),
 	maxPoints: z.number().int().nonnegative().safe().optional(),
 	points: z.array(z.array(z.number())).default([[], [], []]),

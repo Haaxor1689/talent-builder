@@ -45,7 +45,10 @@ await test('transformed calculator parameters retain their initial values', () =
 		return <span>{`${ready}:${classId}:${rows}:${points?.[0]?.[0]}`}</span>;
 	};
 
-	assert.equal(renderToStaticMarkup(<Probe />), '<span>true:1:9:5</span>');
+	assert.equal(
+		renderToStaticMarkup(<Probe />),
+		'<span>true:warrior:9:5</span>'
+	);
 });
 
 await test('parameter names do not collide with hook metadata', () => {

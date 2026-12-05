@@ -2,7 +2,12 @@ import { createHash } from 'node:crypto';
 
 import { cacheTag } from 'next/cache';
 
-type Category = 'users' | 'talentTrees' | 'savedBuilds' | 'collections';
+type Category =
+	| 'users'
+	| 'talentTrees'
+	| 'savedBuilds'
+	| 'collections'
+	| 'talentGroups';
 type ContentCategory = Exclude<Category, 'users'>;
 type Item = { id: string; createdById: string | null };
 type Build = Item & { treeIds: (string | null)[] };
@@ -33,6 +38,8 @@ const itemTags = (category: Category, item: Item) => [
 ];
 
 export const treeTags = (tree: Item) => itemTags('talentTrees', tree);
+
+export const groupTags = (group: Item) => itemTags('talentGroups', group);
 
 export const buildTags = (build: Build) => [
 	...itemTags('savedBuilds', build),

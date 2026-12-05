@@ -35,12 +35,12 @@ import TalentSpec from './TalentSpec';
 import TreePickDialog from './TreePickDialog';
 import UrlSync from './UrlSync';
 
-const PointsSpent = () => {
+const PointsSpent = ({ slotCount }: { slotCount: number }) => {
 	const points = useWatch<BuildForm, 'points'>({ name: 'points' });
 	const rows = useWatch<BuildForm, 'rows'>({ name: 'rows' });
 	const maxPoints = useWatch<BuildForm, 'maxPoints'>({ name: 'maxPoints' });
-	const sums = Array.from(points, p =>
-		(p ?? []).reduce((acc, curr) => acc + curr, 0)
+	const sums = Array.from({ length: slotCount }, (_, i) =>
+		(points[i] ?? []).reduce((acc, curr) => acc + curr, 0)
 	);
 	const reqLvl = sums.reduce((acc, curr) => acc + curr, 0);
 	const pointsLeft = remainingTalentPoints(rows, maxPoints, reqLvl);
@@ -83,7 +83,7 @@ const MIN_SLOTS = 3;
 
 type Props = {
 	urlBase?: string;
-	classIds?: readonly number[];
+	groupIds?: readonly string[];
 	values?: Partial<BuildForm>;
 	treeIds: string[];
 	trees: (TalentForm | undefined)[];
@@ -117,7 +117,7 @@ Signed in users can also save build templates. All saved builds are public and c
 
 const TalentCalculator = ({
 	urlBase,
-	classIds,
+	groupIds,
 	treeIds,
 	trees,
 	isNew,
@@ -162,7 +162,7 @@ const TalentCalculator = ({
 		<FormProvider {...formProps}>
 			<UrlSync values={values} treeIds={treeIds} />
 			{urlBase && (
-				<ClassCalculatorsLinks urlBase={urlBase} classIds={classIds} />
+				<ClassCalculatorsLinks urlBase={urlBase} groupIds={groupIds} />
 			)}
 			<form className="haax-surface-3">
 				<div className="flex grow flex-wrap items-center gap-3">
@@ -170,9 +170,9 @@ const TalentCalculator = ({
 						name="class"
 						title={defaultValues.name}
 						large
-						disabled={values?.class !== undefined}
+						disabled={!!values?.class}
 					/>
-					<PointsSpent />
+					<PointsSpent slotCount={slotCount} />
 					<MaxPoints />
 					<VersionPicker
 						name="rows"
@@ -196,6 +196,7 @@ const TalentCalculator = ({
 							idx={i}
 							treeIds={treeIds}
 							tree={trees[i]}
+							hasTree={trees.some(Boolean)}
 							canChangeTree={!urlBase}
 						/>
 					))}

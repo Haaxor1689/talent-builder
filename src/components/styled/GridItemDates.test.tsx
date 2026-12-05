@@ -1,14 +1,28 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderToStaticMarkup as render } from 'react-dom/server';
 
 import { CollectionForm, TalentForm } from '#server/schemas.ts';
 import { formatDateTime } from '#utils/index.ts';
 
-import BuildGridItem from './BuildGridItem';
-import CollectionGridItem from './CollectionGridItem';
-import TreeGridItem from './TreeGridItem';
+// The talent group hook imports a server action module that is only loadable on the server
+// @ts-expect-error bun:test has no type declarations in this project
+const bunTest = (await import('bun:test')) as {
+	mock: { module: (name: string, factory: () => object) => void };
+};
+bunTest.mock.module('server-only', () => ({}));
+
+const { default: BuildGridItem } = await import('./BuildGridItem');
+const { default: CollectionGridItem } = await import('./CollectionGridItem');
+const { default: TreeGridItem } = await import('./TreeGridItem');
+
+const queryClient = new QueryClient();
+const renderToStaticMarkup = (item: React.ReactElement) =>
+	render(
+		<QueryClientProvider client={queryClient}>{item}</QueryClientProvider>
+	);
 
 const createdAt = new Date('2020-01-01T23:30:00.000Z');
 const updatedAt = new Date('2020-02-02T23:30:00.000Z');
@@ -30,7 +44,7 @@ await test('grid items render updated dates as hydration-safe times', () => {
 			id="build"
 			name="Build"
 			slug={null}
-			class={1}
+			class="warrior"
 			treeIds={[]}
 			talents=""
 			createdById="user"
@@ -45,7 +59,7 @@ await test('grid items render updated dates as hydration-safe times', () => {
 		const html = renderToStaticMarkup(item);
 		assert.match(
 			html,
-			/<time dateTime="2020-02-02T23:30:00\.000Z" title="Feb 2, 2020, 11:30:00 PM">Feb 2, 2020, 11:30:00 PM<\/time>/
+			/<time dateTime="2020-02-02T23:30:00\.000Z" title="Feb 2, 2020, 11:30:00 PM"[^>]*>Feb 2, 2020, 11:30:00 PM<\/time>/
 		);
 	}
 });
@@ -69,7 +83,7 @@ await test('tree and collection items fall back to their creation date', () => {
 		assert.match(html, /<time dateTime="2020-01-01T23:30:00\.000Z"/);
 		assert.match(
 			html,
-			/title="Jan 1, 2020, 11:30:00 PM">Jan 1, 2020, 11:30:00 PM<\/time>/
+			/title="Jan 1, 2020, 11:30:00 PM"[^>]*>Jan 1, 2020, 11:30:00 PM<\/time>/
 		);
 	}
 });

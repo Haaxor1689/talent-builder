@@ -19,8 +19,8 @@ export const listInfiniteCollections = serverFunction({
 		limit: z.number().min(1).max(100).optional(),
 		cursor: z.number().optional()
 	}),
-	session: () => getUser().then(u => u?.role === 'admin'),
-	query: async (input, isAdmin) => {
+	session: () => getUser().then(u => ({ id: u?.id, role: u?.role })),
+	query: async (input, user) => {
 		const { limit = 32, cursor: offset = 0 } = input;
 
 		const whereAcc = input.from
@@ -41,7 +41,15 @@ export const listInfiniteCollections = serverFunction({
 			orderBy: { updatedAt: 'desc' },
 			where: {
 				AND: [
-					{ visibility: !isAdmin ? 'public' : EmptyFilter },
+					{
+						OR:
+							user.role !== 'admin'
+								? [
+										{ visibility: 'public' },
+										{ createdById: user.id ?? EmptyFilter }
+									]
+								: EmptyFilter
+					},
 					{ name: input.name ? { like: `%${input.name}%` } : EmptyFilter },
 					{ createdById: whereAcc.length ? { in: whereAcc } : EmptyFilter }
 				]

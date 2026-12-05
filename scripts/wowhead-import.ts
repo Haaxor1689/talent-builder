@@ -4,8 +4,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import type * as DbSchema from '#server/db/schema.ts';
 import { CollectionForm, TalentForm } from '#server/schemas.ts';
+import { BLIZZARD_USER_ID, maskToGroupId } from '#utils/classes.ts';
 
-const ownerId = '63ecb211-ef62-46a2-8688-06f4e999cfe0';
+const ownerId = BLIZZARD_USER_ID;
 const now = new Date();
 
 type CollectionInsert = typeof DbSchema.collection.$inferInsert;
@@ -431,8 +432,9 @@ for (const { version, source } of loadedVersions) {
 				talentCount++;
 			}
 
+			const groupId = maskToGroupId(classInfo.id);
 			const treeId = `${version.key}-${classInfo.id}-${sourceTreeId}`;
-			assignedTrees[`${classInfo.id}:${tab}`] = treeId;
+			assignedTrees[`${groupId}:${tab}`] = treeId;
 			joinRows.push({ collectionId: version.key, treeId });
 			treeRows.push({
 				id: treeId,
@@ -440,7 +442,7 @@ for (const { version, source } of loadedVersions) {
 				slug: null,
 				visibility: 'public',
 				notes: null,
-				class: classInfo.id,
+				groupId,
 				icon: iconUrl(treeIcon),
 				rows: lastRow + 1,
 				talents,
@@ -578,7 +580,7 @@ await db.transaction(async tx => {
 					slug: sql`excluded.slug`,
 					visibility: sql`excluded.visibility`,
 					notes: sql`excluded.notes`,
-					class: sql`excluded.class`,
+					groupId: sql`excluded.groupId`,
 					icon: sql`excluded.icon`,
 					rows: sql`excluded.rows`,
 					talents: sql`excluded.talents`,

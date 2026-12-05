@@ -4,7 +4,7 @@ import cls from 'classnames';
 import { X } from 'lucide-react';
 import { useController } from 'react-hook-form';
 
-import { classMask, maskToClass } from '#utils/index.ts';
+import useTalentGroups from '#hooks/useTalentGroups.tsx';
 
 import Dialog, { closeDialog } from '../styled/Dialog';
 import SpellIcon from '../styled/SpellIcon';
@@ -19,15 +19,17 @@ type Props = {
 
 const ClassPicker = ({ name, title, disabled, large }: Props) => {
 	const { field } = useController({ name });
-	const classInfo = maskToClass(field.value);
-	if (disabled && !classInfo) return null;
+	const { groups, getGroup } = useTalentGroups();
+	const selectedId = field.value as string;
+	const group = getGroup(selectedId);
+	if (disabled && !group) return null;
 	return (
 		<Dialog
 			trigger={open => (
 				<TextButton
 					icon={
 						<SpellIcon
-							icon={classInfo?.icon}
+							icon={group?.icon}
 							showDefault
 							className={large ? 'size-12' : 'size-8'}
 						/>
@@ -35,10 +37,10 @@ const ClassPicker = ({ name, title, disabled, large }: Props) => {
 					disabled={disabled}
 					onClick={open}
 					className={cls('text-blue-gray', { 'gap-2 h2': large })}
-					style={{ color: classInfo?.color }}
+					style={{ color: group?.color ?? undefined }}
 				>
 					{title ? `${title} ` : ''}
-					{classInfo?.name ?? 'Any class'}
+					{group?.name ?? 'Any class'}
 				</TextButton>
 			)}
 		>
@@ -48,7 +50,7 @@ const ClassPicker = ({ name, title, disabled, large }: Props) => {
 				<TextButton
 					icon={<X />}
 					onClick={e => {
-						field.onChange(0);
+						field.onChange('');
 						field.onBlur();
 						closeDialog(e);
 					}}
@@ -61,18 +63,18 @@ const ClassPicker = ({ name, title, disabled, large }: Props) => {
 			<hr />
 
 			<div className="grid grid-cols-[repeat(3,64px)] gap-1">
-				{Object.entries(classMask).map(([mask, classInfo]) => (
+				{groups.map(option => (
 					<SpellIcon
-						key={mask}
-						icon={classInfo.icon}
-						selected={field.value === Number(mask)}
+						key={option.id}
+						icon={option.icon}
+						selected={selectedId === option.id}
 						onClick={e => {
-							field.onChange(Number(mask));
+							field.onChange(option.id);
 							field.onBlur();
 							closeDialog(e);
 						}}
 						className={
-							field.value !== Number(mask)
+							selectedId !== option.id
 								? 'grayscale hover:grayscale-0'
 								: undefined
 						}

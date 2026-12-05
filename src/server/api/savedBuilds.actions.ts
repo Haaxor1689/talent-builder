@@ -67,11 +67,13 @@ export const upsertSavedBuild = serverFunction({
 			where: { id: restInput.id },
 			with: createdBy
 		});
+		if (!build)
+			throw Errors.generic({ message: 'Saved build could not be retrieved' });
 
 		return {
 			...build,
-			maxPoints: build?.maxPoints ?? undefined,
-			points: build ? unpackPoints(build.talents) : undefined
+			maxPoints: build.maxPoints ?? undefined,
+			points: unpackPoints(build.talents)
 		};
 	}
 });

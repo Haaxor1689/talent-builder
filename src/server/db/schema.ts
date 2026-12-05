@@ -111,7 +111,7 @@ export const talentTree = sqliteTable(
 			.default('public')
 			.notNull(),
 		notes: text('notes'),
-		class: integer('class').default(0).notNull(),
+		groupId: text('groupId', { length: 36 }).default('').notNull(),
 		icon: text('icon', { length: 255 })
 			.default('inv_misc_questionmark')
 			.notNull(),
@@ -129,13 +129,40 @@ export const talentTree = sqliteTable(
 		index('trees_name_idx').on(t.name),
 		index('trees_visibility_idx').on(t.visibility),
 		index('trees_rows_idx').on(t.rows),
-		index('trees_class_idx').on(t.class),
+		index('trees_groupId_idx').on(t.groupId),
 		index('trees_visibility_createdById_updatedAt_idx').on(
 			t.visibility,
 			t.createdById,
 			t.updatedAt
 		),
 		index('trees_createdById_updatedAt_idx').on(t.createdById, t.updatedAt)
+	]
+);
+
+export const talentGroup = sqliteTable(
+	'talentGroup',
+	{
+		id: text('id', { length: 36 })
+			.primaryKey()
+			.$default(() => nanoid(10)),
+		name: text('name', { length: 255 }).notNull(),
+		slug: text('slug', { length: 255 }).unique(),
+		visibility: text('visibility', { enum: ItemVisibility })
+			.default('public')
+			.notNull(),
+		notes: text('notes'),
+		icon: text('icon', { length: 255 })
+			.default('inv_misc_questionmark')
+			.notNull(),
+		color: text('color', { length: 32 }),
+		createdById: text('createdById', { length: 255 }).notNull(),
+		createdAt: integer('createdAt', { mode: 'timestamp' }).notNull(),
+		updatedAt: integer('updatedAt', { mode: 'timestamp' }).notNull()
+	},
+	t => [
+		index('groups_createdById_idx').on(t.createdById),
+		index('groups_name_idx').on(t.name),
+		index('groups_visibility_idx').on(t.visibility)
 	]
 );
 
@@ -168,6 +195,10 @@ export const collection = sqliteTable(
 		icon: text('icon', { length: 255 })
 			.default('inv_misc_questionmark')
 			.notNull(),
+		groupIds: text('groupIds', { mode: 'json' })
+			.default('[]')
+			.notNull()
+			.$type<string[]>(),
 		assignedTrees: text('assignedTrees', { mode: 'json' })
 			.default('{}')
 			.notNull()
@@ -196,7 +227,7 @@ export const savedBuild = sqliteTable(
 			.$default(() => nanoid(10)),
 		name: text('name', { length: 255 }).notNull(),
 		slug: text('slug', { length: 255 }).unique(),
-		class: integer('class').notNull(),
+		class: text('class', { length: 255 }).notNull(),
 		maxPoints: integer('maxPoints'),
 		treeIds: text('treeIds', { mode: 'json' }).$type<string[]>().notNull(),
 		talents: text('talents').notNull(),

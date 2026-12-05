@@ -9,8 +9,9 @@ import SpellIcon from '#components/styled/SpellIcon.tsx';
 import TextButton from '#components/styled/TextButton.tsx';
 import Tooltip from '#components/styled/Tooltip.tsx';
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
+import useTalentGroups from '#hooks/useTalentGroups.tsx';
 import { type TalentForm } from '#server/schemas.ts';
-import { formatDateTime, getTalentSum, maskToClass } from '#utils/index.ts';
+import { formatDateTime, getTalentSum } from '#utils/index.ts';
 
 import { GameVersionLogo } from './GameVersion';
 
@@ -33,7 +34,8 @@ const TreeGridItem = ({
 	onClick,
 	onDragStart
 }: Item) => {
-	const classInfo = maskToClass(item.class);
+	const { getGroup } = useTalentGroups();
+	const classInfo = getGroup(item.groupId);
 	const date = item.updatedAt ?? item.createdAt;
 	return (
 		<Tooltip
@@ -72,7 +74,9 @@ const TreeGridItem = ({
 						<div className="flex items-center gap-1 text-blue-gray">
 							Class:{' '}
 							<SpellIcon icon={classInfo.icon} showDefault className="size-6" />{' '}
-							<span style={{ color: classInfo.color }}>{classInfo.name}</span>
+							<span style={{ color: classInfo.color ?? undefined }}>
+								{classInfo.name}
+							</span>
 						</div>
 					)}
 				</>
@@ -134,7 +138,10 @@ const TreeGridItem = ({
 							)}
 							<span className="shrink truncate overflow-hidden whitespace-nowrap text-blue-gray">
 								{date ? (
-									<RelativeTime date={date.toISOString()} />
+									<RelativeTime
+										date={date.toISOString()}
+										className="text-inherit"
+									/>
 								) : (
 									'Local only'
 								)}

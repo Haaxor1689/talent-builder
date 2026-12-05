@@ -5,9 +5,10 @@ import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useSession } from '#auth/client.ts';
 import SlugInput from '#components/form/SlugInput.tsx';
 import useAsyncAction from '#hooks/useAsyncAction.tsx';
+import useTalentGroups from '#hooks/useTalentGroups.tsx';
 import { upsertSavedBuild } from '#server/api/savedBuilds.actions.ts';
-import { type BuildForm, type TalentForm } from '#server/schemas.ts';
-import { invoke, maskToClass } from '#utils/index.ts';
+import { BuildForm, type TalentForm } from '#server/schemas.ts';
+import { invoke } from '#utils/index.ts';
 
 import Input from '../form/Input';
 import Dialog, { closeDialog } from '../styled/Dialog';
@@ -37,13 +38,14 @@ const Actions = ({ treeIds, trees, isNew }: Props) => {
 	const name = useWatch({ name: 'name', control });
 	const slug = useController({ name: 'slug', control });
 	const cls = useWatch({ name: 'class', control });
+	const { getGroup } = useTalentGroups();
 	const createdById = useWatch({ name: 'createdById', control });
 
 	const editable =
 		session.data?.user.role === 'admin' ||
 		session.data?.user.id === createdById;
 
-	const fullName = `${name ? `${name} ` : ''}${maskToClass(cls)?.name}`;
+	const fullName = [name, getGroup(cls)?.name].filter(Boolean).join(' ');
 
 	if (!session.data) return null;
 	return (
@@ -85,9 +87,15 @@ const Actions = ({ treeIds, trees, isNew }: Props) => {
 									treeIds: canonicalIds
 								})
 							);
+							const formValues = { ...values, ...newBuild };
+							const params = new URLSearchParams();
+							if (formValues.rows !== BuildForm.shape.rows.parse(undefined))
+								params.set('rows', formValues.rows.toString());
+							const search = params.toString();
+							const href = `/calculator/${newBuild.slug ?? newBuild.id}${search ? `?${search}` : ''}`;
+							reset(formValues);
 							toast({ message: 'Build saved!', type: 'success' });
-							router.push(`/calculator/${values.slug ?? values.id}`);
-							if (newBuild) reset(newBuild);
+							router.push(href);
 							closeDialog({ currentTarget });
 						})}
 						loading={isPending}
@@ -104,11 +112,11 @@ const Actions = ({ treeIds, trees, isNew }: Props) => {
 						onClick={startTransition(async () => {
 							const values = getValues();
 							const params = new URLSearchParams({
-								class: values.class.toString(),
 								points: bitPack(values.points),
 								rows: values.rows.toString(),
 								trees: canonicalIds.join(',')
 							});
+							if (values.class) params.set('class', values.class);
 							if (values.maxPoints !== undefined)
 								params.set('maxPoints', values.maxPoints.toString());
 							const newUrl = `/calculator?${params.toString()}`;

@@ -15,10 +15,10 @@ import { invoke, zodResolver } from '#utils/index.ts';
 
 type Props = {
 	collection: CollectionForm;
-	classId: number;
+	groupId: string;
 };
 
-const ClassNotes = ({ collection, classId }: Props) => {
+const ClassNotes = ({ collection, groupId }: Props) => {
 	const session = useSession().data;
 	const editable = session ? canEdit(session.user, collection) : false;
 	const [isPending, startTransition] = useAsyncAction();
@@ -29,7 +29,7 @@ const ClassNotes = ({ collection, classId }: Props) => {
 	});
 
 	const { field } = useController<CollectionForm, 'classNotes.0'>({
-		name: `classNotes.${classId}` as 'classNotes.0',
+		name: `classNotes.${groupId}` as 'classNotes.0',
 		control: form.control
 	});
 

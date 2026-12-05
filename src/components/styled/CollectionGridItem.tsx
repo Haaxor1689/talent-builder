@@ -78,7 +78,10 @@ const CollectionGridItem = ({ item, href }: Props) => {
 
 							<span className="shrink truncate overflow-hidden whitespace-nowrap text-blue-gray">
 								{date ? (
-									<RelativeTime date={date.toISOString()} />
+									<RelativeTime
+										date={date.toISOString()}
+										className="text-inherit"
+									/>
 								) : (
 									'Local only'
 								)}

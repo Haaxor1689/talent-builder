@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation';
 import TalentCalculator from '#components/calculator/TalentCalculator.tsx';
 import { env } from '#env.js';
 import { getSavedBuild } from '#server/api/savedBuilds.ts';
+import { getTalentGroup } from '#server/api/talentGroup.ts';
 import { getTalentTree } from '#server/api/talentTree.ts';
 import { CalculatorParams } from '#server/schemas.ts';
-import { getIconPath, invoke, maskToClass } from '#utils/index.ts';
+import { getIconPath, invoke } from '#utils/index.ts';
 
 type Props = PageProps<'/calculator/[id]'>;
 
@@ -21,7 +22,7 @@ export const generateMetadata = async ({
 			description: 'This talent build could not be found.',
 			robots: { index: false, follow: false }
 		};
-	const cls = maskToClass(savedBuild.class);
+	const cls = await invoke(getTalentGroup({ slugOrId: savedBuild.class }));
 	const authorName = savedBuild.createdBy.name || 'unknown creator';
 	return {
 		title: `${savedBuild.name || cls?.name}`,

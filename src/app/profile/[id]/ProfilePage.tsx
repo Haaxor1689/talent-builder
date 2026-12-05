@@ -30,7 +30,12 @@ const ProfilePage = async ({ id }: Props) => {
 				? 'Supporter'
 				: 'Community Member';
 
-	const oldestTree = user.trees.at(-1)?.createdAt;
+	const activeSince = [...user.trees, ...user.builds, ...user.collections]
+		.map(item => item.createdAt)
+		.reduce<Date | undefined>(
+			(oldest, date) => (!oldest || date < oldest ? date : oldest),
+			undefined
+		);
 	const filteredTrees = user.trees.filter(
 		t => t.visibility === 'public' || showPrivate
 	);
@@ -48,14 +53,16 @@ const ProfilePage = async ({ id }: Props) => {
 					<UserRoleText role={user.role} className="text-xl">
 						{roleLabel}
 					</UserRoleText>
-					{!!oldestTree && (
+					{!!activeSince && (
 						<p className="text-sm text-blue-gray">
-							Active since {formatDate(oldestTree.toISOString())}
+							Active since {formatDate(activeSince.toISOString())}
 						</p>
 					)}
 					<p className="text-sm text-blue-gray">
 						{user.trees.length} tree{user.trees.length !== 1 ? 's' : ''} •{' '}
-						{user.builds.length} build{user.builds.length !== 1 ? 's' : ''}
+						{user.builds.length} build{user.builds.length !== 1 ? 's' : ''} •{' '}
+						{user.collections.length} collection
+						{user.collections.length !== 1 ? 's' : ''}
 					</p>
 				</div>
 			</section>

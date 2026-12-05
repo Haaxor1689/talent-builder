@@ -1,5 +1,6 @@
 'use client';
 
+import cls from 'classnames';
 import {
 	ArrowLeft,
 	ArrowRight,
@@ -28,6 +29,7 @@ type Props = {
 	idx: number;
 	treeIds: string[];
 	tree?: TalentForm;
+	hasTree: boolean;
 	canChangeTree?: boolean;
 };
 
@@ -99,9 +101,14 @@ const TreeOrderActions = ({ idx, treeIds }: Pick<Props, 'idx' | 'treeIds'>) => {
 	);
 };
 
-const TalentSpec = ({ idx, treeIds, tree, canChangeTree }: Props) =>
+const TalentSpec = ({ idx, treeIds, tree, hasTree, canChangeTree }: Props) =>
 	!tree && treeIds[idx] ? (
-		<div className="flex min-h-[50vh] grow flex-col border-blue-gray/20 first:border-r last:border-l">
+		<div
+			className={cls(
+				'flex grow flex-col border-blue-gray/20 first:border-r last:border-l',
+				!hasTree && 'min-h-[50vh]'
+			)}
+		>
 			<div className="flex grow flex-col items-center justify-center gap-2 p-12 text-center text-blue-gray">
 				<p className="h3 text-inherit">Tree not found</p>
 				<p className="max-w-full truncate text-sm" title={treeIds[idx]}>
@@ -131,7 +138,12 @@ const TalentSpec = ({ idx, treeIds, tree, canChangeTree }: Props) =>
 			)}
 		</div>
 	) : !tree ? (
-		<div className="min-h-[50vh] grow border-blue-gray/20 first:border-r last:border-l">
+		<div
+			className={cls(
+				'grow border-blue-gray/20 first:border-r last:border-l',
+				!hasTree && 'min-h-[50vh]'
+			)}
+		>
 			<TreePickDialog
 				idx={idx}
 				treeIds={treeIds}
@@ -167,7 +179,7 @@ const TalentSpec = ({ idx, treeIds, tree, canChangeTree }: Props) =>
 
 			<hr className="mx-0!" />
 
-			<div className="grid grid-cols-[repeat(4,max-content)] content-center justify-center gap-6 p-3 select-none">
+			<div className="grid auto-rows-(--spell-icon-size) grid-cols-[repeat(4,max-content)] content-center justify-center gap-6 p-3 select-none">
 				{Array.from({ length: tree.rows * 4 }, (_, i) => {
 					const field = tree.talents[i];
 					return !field ? (

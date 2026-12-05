@@ -32,7 +32,7 @@ await test('legacy local trees load without the removed database columns', () =>
 	assert.ok(tree);
 	assert.equal(tree.id, legacyTree.id);
 	assert.equal(tree.name, legacyTree.name);
-	assert.equal(tree.class, legacyTree.class);
+	assert.equal(tree.groupId, 'warrior');
 	assert.equal(tree.visibility, null);
 	assert.equal(tree.createdAt?.toISOString(), legacyTree.createdAt);
 	assert.equal(tree.updatedAt?.toISOString(), legacyTree.updatedAt);
