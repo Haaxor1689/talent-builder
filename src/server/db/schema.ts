@@ -164,6 +164,7 @@ export const collection = sqliteTable(
 			.default('public')
 			.notNull(),
 		notes: text('notes'),
+		maxPoints: integer('maxPoints'),
 		icon: text('icon', { length: 255 })
 			.default('inv_misc_questionmark')
 			.notNull(),
@@ -196,6 +197,7 @@ export const savedBuild = sqliteTable(
 		name: text('name', { length: 255 }).notNull(),
 		slug: text('slug', { length: 255 }).unique(),
 		class: integer('class').notNull(),
+		maxPoints: integer('maxPoints'),
 		treeIds: text('treeIds', { mode: 'json' }).$type<string[]>().notNull(),
 		talents: text('talents').notNull(),
 		createdById: text('createdById', { length: 255 }).notNull(),

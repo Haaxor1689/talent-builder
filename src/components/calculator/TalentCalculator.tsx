@@ -1,10 +1,16 @@
 'use client';
 
 import dedent from 'dedent';
-import { BookOpenText } from 'lucide-react';
+import { BookOpenText, Plus } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
-import { FormProvider, useForm, useWatch } from 'react-hook-form';
+import {
+	FormProvider,
+	useController,
+	useForm,
+	useWatch
+} from 'react-hook-form';
 
+import MaxPointsInput from '#components/form/MaxPointsInput.tsx';
 import VersionPicker from '#components/form/VersionPicker.tsx';
 import CollapsibleSection from '#components/styled/CollapsibleSection.tsx';
 import Md from '#components/styled/Md.tsx';
@@ -15,22 +21,29 @@ import {
 	type TalentForm
 } from '#server/schemas.ts';
 import { zodResolver } from '#utils/index.ts';
+import {
+	defaultMaxPoints,
+	remainingTalentPoints
+} from '#utils/talentPoints.ts';
 
 import ClassPicker from '../form/ClassPicker';
 import ScrollArea from '../styled/ScrollArea';
+import TextButton from '../styled/TextButton';
 import Actions from './Actions';
 import ClassCalculatorsLinks from './ClassCalculatorsLinks';
 import TalentSpec from './TalentSpec';
+import TreePickDialog from './TreePickDialog';
 import UrlSync from './UrlSync';
 
 const PointsSpent = () => {
 	const points = useWatch<BuildForm, 'points'>({ name: 'points' });
 	const rows = useWatch<BuildForm, 'rows'>({ name: 'rows' });
+	const maxPoints = useWatch<BuildForm, 'maxPoints'>({ name: 'maxPoints' });
 	const sums = Array.from(points, p =>
 		(p ?? []).reduce((acc, curr) => acc + curr, 0)
 	);
 	const reqLvl = sums.reduce((acc, curr) => acc + curr, 0);
-	const pointsLeft = rows * 5 + 16 - reqLvl;
+	const pointsLeft = remainingTalentPoints(rows, maxPoints, reqLvl);
 	return (
 		<>
 			<span className="grow h3">{sums.join(' / ')}</span>
@@ -47,6 +60,22 @@ const PointsSpent = () => {
 				)}
 			</div>
 		</>
+	);
+};
+
+const MaxPoints = () => {
+	const rows = useWatch<BuildForm, 'rows'>({ name: 'rows' });
+	const maxPoints = useWatch<BuildForm, 'maxPoints'>({ name: 'maxPoints' });
+	const { field } = useController<BuildForm, 'maxPoints'>({
+		name: 'maxPoints'
+	});
+	return (
+		<MaxPointsInput
+			value={maxPoints}
+			onChange={field.onChange}
+			placeholder={defaultMaxPoints(rows).toString()}
+			className="w-36 text-sm"
+		/>
 	);
 };
 
@@ -70,7 +99,8 @@ The calculator is for build planning with existing trees. You can use it to allo
 
 1. **Pick a class:** in top left. This is purely for display and searching purposes and does not affect calculations.
 1. **Pick a game version:** in top right. This determines how many points you can spend and it also filters out the available trees to only those that are compatible with the selected version.
-1. **Select trees:** to allocate points into. A new empty slot appears after you fill the last one, so you can use as many trees as you need. You can select from all public trees and your private trees (if signed in). You can also change the tree any time, open author's notes or clear the points with the buttons below the tree.
+1. **Set maximum talent points:** optionally override the version's default. Clear the field to use the default again.
+1. **Select trees:** to allocate points into. Pick from the available slots, then use **Add more trees** to add more. You can select from all public trees and your private trees (if signed in). You can also change the tree any time, open author's notes or clear the points with the buttons below the tree.
 
 # Point Allocation
 
@@ -96,20 +126,21 @@ const TalentCalculator = ({
 	initialSearch
 }: Props) => {
 	const { params } = useSearchParams(CalculatorParams, initialSearch);
-	const slotCount = Math.max(MIN_SLOTS, treeIds.length + (urlBase ? 0 : 1));
+	const slotCount = Math.max(MIN_SLOTS, treeIds.length);
 	const result = BuildForm.safeParse({
 		...values,
 		class: params.class ?? values?.class,
 		points: params.points ?? values?.points,
-		rows: params.rows ?? values?.rows
+		rows: params.rows ?? values?.rows,
+		maxPoints:
+			params.maxPoints === null
+				? undefined
+				: (params.maxPoints ?? values?.maxPoints)
 	});
 	const parsed = result.success ? result.data : BuildForm.parse({});
 	const defaultValues = {
 		...parsed,
-		points: Array.from(
-			{ length: Math.max(slotCount, parsed.points.length) },
-			(_, i) => parsed.points[i] ?? []
-		)
+		points: Array.from({ length: slotCount }, (_, i) => parsed.points[i] ?? [])
 	};
 
 	const formProps = useForm({
@@ -142,6 +173,7 @@ const TalentCalculator = ({
 						disabled={values?.class !== undefined}
 					/>
 					<PointsSpent />
+					<MaxPoints />
 					<VersionPicker
 						name="rows"
 						disabled={values?.rows !== undefined}
@@ -168,6 +200,24 @@ const TalentCalculator = ({
 						/>
 					))}
 				</ScrollArea>
+
+				{!urlBase && treeIds.length >= MIN_SLOTS && (
+					<div className="flex justify-end pt-2">
+						<TreePickDialog
+							idx={treeIds.length}
+							treeIds={treeIds}
+							trigger={open => (
+								<TextButton
+									icon={<Plus />}
+									onClick={open}
+									className="text-sm text-blue-gray"
+								>
+									Add more trees
+								</TextButton>
+							)}
+						/>
+					</div>
+				)}
 
 				<Actions treeIds={treeIds} trees={trees} isNew={isNew} />
 

@@ -12,7 +12,7 @@ import SpellIcon from '../styled/SpellIcon';
 import TextButton from '../styled/TextButton';
 import Tooltip from '../styled/Tooltip';
 
-type Props = typeof savedBuild.$inferSelect & {
+type Props = Omit<typeof savedBuild.$inferSelect, 'maxPoints'> & {
 	href: string;
 	createdBy: Pick<typeof user.$inferSelect, 'image' | 'name' | 'role'>;
 };

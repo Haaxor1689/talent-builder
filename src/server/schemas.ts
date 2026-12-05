@@ -80,6 +80,7 @@ export const CollectionForm = z.object({
 	slug: z.string().nullable().default(null),
 	visibility: z.enum(ItemVisibility).default('public'),
 	notes: z.string().nullable().default(null),
+	maxPoints: z.number().int().nonnegative().safe().optional(),
 	assignedTrees: z.record(z.string(), z.string()).default({}),
 	classNotes: z.record(z.string(), z.string()).default({}),
 	createdById: z.string().nullable().default(null),
@@ -116,7 +117,17 @@ export const CalculatorParams = z
 		points: z.string().optional(),
 		c: z.coerce.number().optional(),
 		class: z.coerce.number().optional(),
-		rows: z.coerce.number().optional()
+		rows: z.coerce.number().optional(),
+		maxPoints: z
+			.union([
+				z.literal('default').transform(() => null),
+				z
+					.string()
+					.regex(/^\d+$/)
+					.transform(Number)
+					.pipe(z.number().int().nonnegative().safe())
+			])
+			.optional()
 	})
 	.transform(val => {
 		// Unset legacy slots stay `undefined` so they can fall back to a saved build
@@ -133,7 +144,8 @@ export const CalculatorParams = z
 			trees: trees && trimTrailingEmpty(trees),
 			points: rawPoints === undefined ? undefined : unpackPoints(rawPoints),
 			class: val.class ?? val.c,
-			rows: val.rows
+			rows: val.rows,
+			maxPoints: val.maxPoints
 		};
 	});
 
@@ -145,6 +157,7 @@ export const BuildForm = z.object({
 	slug: z.string().nullish(),
 	class: z.number().default(0),
 	rows: z.number().min(1).max(11).default(7),
+	maxPoints: z.number().int().nonnegative().safe().optional(),
 	points: z.array(z.array(z.number())).default([[], [], []]),
 	createdById: z.string().nullable().default(null),
 	createdBy: z

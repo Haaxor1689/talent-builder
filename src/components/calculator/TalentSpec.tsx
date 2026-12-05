@@ -56,9 +56,10 @@ const ClearPoints = ({ idx }: { idx: number }) => {
 };
 
 const TreeOrderActions = ({ idx, treeIds }: Pick<Props, 'idx' | 'treeIds'>) => {
-	const { getValues } = useFormContext<BuildForm>();
+	const { getValues, setValue } = useFormContext<BuildForm>();
 	const router = useRouter();
-	const go = ({ ids, points }: { ids: string[]; points: number[][] }) =>
+	const go = ({ ids, points }: { ids: string[]; points: number[][] }) => {
+		setValue('points', points);
 		router.push(
 			`${window.location.pathname}?${withTrees(
 				new URLSearchParams(window.location.search),
@@ -66,6 +67,7 @@ const TreeOrderActions = ({ idx, treeIds }: Pick<Props, 'idx' | 'treeIds'>) => {
 				points
 			)}`
 		);
+	};
 
 	const move = (to: number) =>
 		go(swapTrees(treeIds, getValues('points'), idx, to));
@@ -166,7 +168,7 @@ const TalentSpec = ({ idx, treeIds, tree, canChangeTree }: Props) =>
 			<hr className="mx-0!" />
 
 			<div className="grid grid-cols-[repeat(4,max-content)] content-center justify-center gap-6 p-3 select-none">
-				{[...Array(tree.rows * 4).keys()].map(i => {
+				{Array.from({ length: tree.rows * 4 }, (_, i) => {
 					const field = tree.talents[i];
 					return !field ? (
 						<div key={i} />

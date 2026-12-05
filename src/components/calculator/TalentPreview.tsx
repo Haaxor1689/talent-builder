@@ -11,6 +11,7 @@ import {
 	type Talent,
 	type TalentForm
 } from '#server/schemas.ts';
+import { remainingTalentPoints } from '#utils/talentPoints.ts';
 
 import SpellIcon from '../styled/SpellIcon';
 import TalentArrow from '../styled/TalentArrow';
@@ -31,24 +32,29 @@ const TalentPreview = ({ i, idx, talents }: Props) => {
 	const field = talents[i] as Talent;
 
 	const rows = useWatch<BuildForm, 'rows'>({ name: 'rows' });
+	const maxPoints = useWatch<BuildForm, 'maxPoints'>({ name: 'maxPoints' });
 	const points = useWatch<BuildForm, 'points'>({ name: 'points' });
 	const treePoints = points[idx] ?? [];
 	const value = treePoints[i] ?? 0;
 
 	const row = Math.floor(i / 4);
 	const sums = points.map(p => (p ?? []).reduce((acc, curr) => acc + curr, 0));
-	const pointsLeft = rows * 5 + 16 - sums.reduce((acc, curr) => acc + curr, 0);
+	const pointsLeft = remainingTalentPoints(
+		rows,
+		maxPoints,
+		sums.reduce((acc, curr) => acc + curr, 0)
+	);
 
 	const disabled =
 		// Has no points and all points were spent
-		(value === 0 && pointsLeft === 0) ||
+		(value === 0 && pointsLeft <= 0) ||
 		// Not enough points spent in the tree to unlock the row
 		(sums[idx] ?? 0) < row * 5 ||
 		// Has unmet talent requirement
 		treePoints[field.requires ?? -1] !== talents[field.requires ?? -1]?.ranks;
 
 	const increment = () => {
-		if (disabled || !field.ranks || pointsLeft === 0) return;
+		if (disabled || !field.ranks || pointsLeft <= 0) return;
 		if (value === field.ranks) return;
 		setValue(`points.${idx}.${i}`, value + 1);
 	};
@@ -64,7 +70,7 @@ const TalentPreview = ({ i, idx, talents }: Props) => {
 		if (requiredBy.some(t => treePoints[t])) return;
 
 		// Get current point sum in each row
-		const pointsPerRow = [...Array(rows).keys()].map(i =>
+		const pointsPerRow = Array.from({ length: rows }, (_, i) =>
 			treePoints.slice(i * 4, i * 4 + 4).reduce((acc, curr) => acc + curr, 0)
 		);
 

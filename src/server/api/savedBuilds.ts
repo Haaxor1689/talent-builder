@@ -27,6 +27,7 @@ export const getSavedBuild = serverFunction({
 
 		return {
 			...r,
+			maxPoints: r.maxPoints ?? undefined,
 			points: unpackPoints(r.talents)
 		};
 	}

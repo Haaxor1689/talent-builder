@@ -1,12 +1,23 @@
 'use client';
 
+import dedent from 'dedent';
+import { BookOpenText } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { FormProvider, useForm, useWatch } from 'react-hook-form';
+import {
+	FormProvider,
+	useController,
+	useForm,
+	useWatch
+} from 'react-hook-form';
 
 import { useSession } from '#auth/client.ts';
 import IconPicker from '#components/form/IconPicker.tsx';
 import Input from '#components/form/Input.tsx';
+import MaxPointsInput from '#components/form/MaxPointsInput.tsx';
+import CollapsibleSection from '#components/styled/CollapsibleSection.tsx';
+import Md from '#components/styled/Md.tsx';
+import ScrollArea from '#components/styled/ScrollArea.tsx';
 import SpellIcon from '#components/styled/SpellIcon.tsx';
 import TextButton from '#components/styled/TextButton.tsx';
 import TreeGridItem from '#components/styled/TreeGridItem.tsx';
@@ -29,6 +40,26 @@ import SaveDialog from './SaveDialog';
 
 const MIN_TABS = 3;
 
+const collectionInstructionsText = dedent`
+# Collection Basics
+
+Collections group talent trees together. Edit the collection name and icon at the top of the page, and use the notes area to add context or instructions. Notes support Markdown formatting.
+
+Set a maximum talent point limit for the collection's calculators, or leave it empty to use each calculator's row-based default.
+
+# Adding Trees
+
+Open the talent tree you want to add, select **Collections** in the top bar, then choose **Add** next to this collection. You can add trees to collections you have permission to edit.
+
+# Organizing Trees
+
+Drag a tree between the class tabs and the unassigned trees area to organize the collection. Each class tab links to a calculator for the trees assigned to that class. Empty tabs can be used to add more trees.
+
+# Saving and Sharing
+
+Use **Save collection** to set the collection's name, URL, and visibility. Public collections can be shared by URL. Use the delete button to remove a collection you no longer need.
+`;
+
 type Props = {
 	defaultValues: CollectionForm;
 	trees: ServerFunctionReturn<typeof getCollectionTrees>;
@@ -43,6 +74,8 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 		defaultValues,
 		resolver: zodResolver(CollectionForm)
 	});
+	const maxPoints = useController({ name: 'maxPoints', control: form.control });
+	const maxPointsValue = useWatch({ name: 'maxPoints', control: form.control });
 
 	const assignedTrees = useWatch({
 		name: 'assignedTrees',
@@ -100,15 +133,36 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 					)}
 				</div>
 				<hr />
+				<MaxPointsInput
+					value={maxPointsValue}
+					onChange={maxPoints.field.onChange}
+					placeholder="Default (based on rows)"
+					disabled={!editable}
+					className="w-56"
+				/>
 				<CollectionNotes editable={editable} />
 			</div>
+
+			{editable && (
+				<CollapsibleSection
+					title={
+						<>
+							<BookOpenText /> Instructions
+						</>
+					}
+					storageKey="collection"
+				>
+					<Md text={collectionInstructionsText} />
+				</CollapsibleSection>
+			)}
 
 			<h2 className="-mb-3 haax-color text-center md:text-left">
 				Class trees:
 			</h2>
-			<div
-				className="haax-surface-3 grid gap-3 md:grid-cols-[auto_repeat(var(--tabs),1fr)]"
-				style={{ '--tabs': tabCount } as React.CSSProperties}
+			<ScrollArea
+				containerClassName="haax-surface-0 min-w-0"
+				contentClassName="grid gap-3 p-3 grid-cols-[max-content_repeat(var(--tabs),minmax(300px,1fr))]"
+				contentStyle={{ '--tabs': tabCount } as React.CSSProperties}
 			>
 				{classOrder.flatMap(classId => {
 					const classTrees = Array.from({ length: tabCount }, (_, tab) =>
@@ -204,7 +258,7 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 						))
 					];
 				})}
-			</div>
+			</ScrollArea>
 
 			<h2 className="-mb-3 haax-color text-center md:text-left">
 				Other trees in this collection:

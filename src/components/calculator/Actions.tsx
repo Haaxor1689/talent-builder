@@ -103,12 +103,15 @@ const Actions = ({ treeIds, trees, isNew }: Props) => {
 						title="Clone"
 						onClick={startTransition(async () => {
 							const values = getValues();
-							const newUrl = `/calculator?${new URLSearchParams({
+							const params = new URLSearchParams({
 								class: values.class.toString(),
 								points: bitPack(values.points),
 								rows: values.rows.toString(),
 								trees: canonicalIds.join(',')
-							}).toString()}`;
+							});
+							if (values.maxPoints !== undefined)
+								params.set('maxPoints', values.maxPoints.toString());
+							const newUrl = `/calculator?${params.toString()}`;
 							toast({ message: 'New copy created!', type: 'success' });
 							router.push(newUrl);
 						})}

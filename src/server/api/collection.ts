@@ -66,7 +66,7 @@ export const getCollection = serverFunction({
 		});
 		if (r) tagDependencies(collectionTags(r));
 		else cacheTag(missingTag('collections', input.slugOrId));
-		return r;
+		return r ? { ...r, maxPoints: r.maxPoints ?? undefined } : undefined;
 	},
 	transform: async collection => {
 		if (!collection) return undefined;

@@ -103,6 +103,7 @@ const TalentTreePage = async ({ params, searchParams }: Props) => {
 				initialSearch={initialSearch}
 				values={{
 					class: parsed.data.class,
+					maxPoints: collection.maxPoints,
 					rows: Math.max(
 						...(trees.length ? trees : [undefined]).map(t => t?.rows ?? 7)
 					)

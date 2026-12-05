@@ -100,7 +100,7 @@ const TalentBuilder = ({ defaultValues }: Props) => {
 							containerClassName="grow shrink"
 							contentClassName="grid grid-cols-[repeat(4,max-content)] content-center justify-center gap-6 py-10 px-3 md:px-10 select-none md:py-18 h-full"
 						>
-							{[...Array(rows * 4).keys()].map(i => (
+							{Array.from({ length: rows * 4 }, (_, i) => (
 								<TalentPreview
 									key={i}
 									i={i}
