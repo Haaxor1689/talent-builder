@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { useController } from 'react-hook-form';
 
 import useTalentGroups from '#hooks/useTalentGroups.tsx';
+import { styleColor } from '#utils/classes.ts';
 
 import Dialog, { closeDialog } from '../styled/Dialog';
 import SpellIcon from '../styled/SpellIcon';
@@ -37,7 +38,7 @@ const ClassPicker = ({ name, title, disabled, large }: Props) => {
 					disabled={disabled}
 					onClick={open}
 					className={cls('text-blue-gray', { 'gap-2 h2': large })}
-					style={{ color: group?.color ?? undefined }}
+					style={styleColor(group?.color)}
 				>
 					{title ? `${title} ` : ''}
 					{group?.name ?? 'Any class'}

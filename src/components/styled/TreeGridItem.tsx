@@ -11,6 +11,7 @@ import Tooltip from '#components/styled/Tooltip.tsx';
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
 import useTalentGroups from '#hooks/useTalentGroups.tsx';
 import { type TalentForm } from '#server/schemas.ts';
+import { styleColor } from '#utils/classes.ts';
 import { formatDateTime, getTalentSum } from '#utils/index.ts';
 
 import { GameVersionLogo } from './GameVersion';
@@ -74,9 +75,7 @@ const TreeGridItem = ({
 						<div className="flex items-center gap-1 text-blue-gray">
 							Class:{' '}
 							<SpellIcon icon={classInfo.icon} showDefault className="size-6" />{' '}
-							<span style={{ color: classInfo.color ?? undefined }}>
-								{classInfo.name}
-							</span>
+							<span style={styleColor(classInfo.color)}>{classInfo.name}</span>
 						</div>
 					)}
 				</>

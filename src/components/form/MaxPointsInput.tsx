@@ -3,8 +3,8 @@
 import Input from './Input';
 
 type Props = {
-	value?: number;
-	onChange: (value: number | undefined) => void;
+	value: number | null;
+	onChange: (value: number | null) => void;
 	placeholder: string;
 	disabled?: boolean;
 	className?: string;
@@ -26,7 +26,7 @@ const MaxPointsInput = ({
 		placeholder={placeholder}
 		onChange={event => {
 			const raw = event.currentTarget.value;
-			if (raw === '') onChange(undefined);
+			if (raw === '') onChange(null);
 			else {
 				const number = Number(raw);
 				if (Number.isSafeInteger(number) && number >= 0) onChange(number);

@@ -1,10 +1,13 @@
-export type TalentGroupInfo = {
-	id: string;
-	name: string;
-	slug?: string;
-	icon: string;
-	color?: string;
-};
+import { type getTalentGroup } from '#server/api/talentGroup.ts';
+import { type ServerFunctionReturn } from '#server/helpers.ts';
+
+export type TalentGroupInfo = Exclude<
+	ServerFunctionReturn<typeof getTalentGroup>,
+	undefined
+>;
+
+export const styleColor = (color: string | null | undefined) =>
+	color ? { color } : undefined;
 
 /** Creator of the built-in talent groups. */
 export const BLIZZARD_USER_ID = '63ecb211-ef62-46a2-8688-06f4e999cfe0';

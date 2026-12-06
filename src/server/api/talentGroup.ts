@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { groupTags, missingTag, tagDependencies } from '#server/cacheTags.ts';
 import { db } from '#server/db/index.ts';
 import { serverFunction } from '#server/helpers.ts';
-import { type TalentGroupInfo } from '#utils/classes.ts';
 
 import { slugOrId } from '.';
 
@@ -28,9 +27,9 @@ export const getTalentGroup = serverFunction({
 		return {
 			id: group.id,
 			name: group.name,
-			slug: group.slug ?? undefined,
+			slug: group.slug,
 			icon: group.icon,
-			color: group.color ?? undefined
-		} satisfies TalentGroupInfo;
+			color: group.color
+		};
 	}
 });

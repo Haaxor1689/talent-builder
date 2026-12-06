@@ -3,7 +3,7 @@
 import Link from 'next/link';
 
 import useTalentGroups from '#hooks/useTalentGroups.tsx';
-import { getCollectionGroupIds } from '#utils/classes.ts';
+import { getCollectionGroupIds, styleColor } from '#utils/classes.ts';
 
 import ScrollArea from '../styled/ScrollArea';
 import SpellIcon from '../styled/SpellIcon';
@@ -31,9 +31,7 @@ const ClassCalculatorsLinks = ({ urlBase, groupIds }: Props) => {
 						className="flex flex-col items-center gap-1 p-4 pb-2 hocus:haax-highlight"
 					>
 						<SpellIcon icon={group.icon} className="size-12" />
-						<span style={{ color: group.color ?? undefined }}>
-							{group.name}
-						</span>
+						<span style={styleColor(group.color)}>{group.name}</span>
 					</Link>
 				);
 			})}

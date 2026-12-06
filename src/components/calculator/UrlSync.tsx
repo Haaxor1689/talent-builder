@@ -51,7 +51,7 @@ const UrlSync = ({
 			if (t !== bitPack(defaults.points)) params.append('points', t);
 			if (rows !== defaults.rows) params.append('rows', rows.toString());
 			if (maxPoints !== defaults.maxPoints)
-				params.append('maxPoints', maxPoints?.toString() ?? 'default');
+				params.append('maxPoints', maxPoints?.toString() ?? '');
 		});
 		// oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
 	}, [points, cls, rows, maxPoints, values, treesKey]);

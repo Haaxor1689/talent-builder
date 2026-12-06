@@ -25,10 +25,6 @@ export const getSavedBuild = serverFunction({
 		}
 		tagDependencies(buildTags(r));
 
-		return {
-			...r,
-			maxPoints: r.maxPoints ?? undefined,
-			points: unpackPoints(r.talents)
-		};
+		return { ...r, points: unpackPoints(r.talents) };
 	}
 });

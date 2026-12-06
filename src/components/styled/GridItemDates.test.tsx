@@ -49,6 +49,7 @@ await test('grid items render updated dates as hydration-safe times', () => {
 			talents=""
 			createdById="user"
 			createdBy={{ name: 'User', image: null, role: 'user' }}
+			maxPoints={null}
 			createdAt={createdAt}
 			updatedAt={updatedAt}
 			href="/build"

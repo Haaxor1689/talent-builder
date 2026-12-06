@@ -46,7 +46,7 @@ export const TalentForm = z.object({
 	id: z.string().default(nanoid(10)),
 	icon: z.string().default('inv_misc_questionmark'),
 	name: z.string().default('New talent tree'),
-	slug: z.string().nullish(),
+	slug: z.string().nullable().default(null),
 	groupId: z.preprocess(normalizeGroupId, z.string().default('')),
 	rows: z.number().min(1).max(11).default(7),
 	talents: Talents.default({}),
@@ -81,7 +81,7 @@ export const CollectionForm = z.object({
 	slug: z.string().nullable().default(null),
 	visibility: z.enum(ItemVisibility).default('public'),
 	notes: z.string().nullable().default(null),
-	maxPoints: z.number().int().nonnegative().safe().optional(),
+	maxPoints: z.number().int().nonnegative().nullable().default(null),
 	groupIds: z.array(z.string()).default([]),
 	assignedTrees: z.record(z.string(), z.string()).default({}),
 	classNotes: z.record(z.string(), z.string()).default({}),
@@ -121,16 +121,10 @@ export const CalculatorParams = z
 		c: z.string().optional(),
 		class: z.string().optional(),
 		rows: z.coerce.number().optional(),
-		maxPoints: z
-			.union([
-				z.literal('default').transform(() => null),
-				z
-					.string()
-					.regex(/^\d+$/)
-					.transform(Number)
-					.pipe(z.number().int().nonnegative().safe())
-			])
-			.optional()
+		maxPoints: z.preprocess(
+			value => (value === '' ? null : value),
+			z.coerce.number().int().nonnegative().nullish()
+		)
 	})
 	.transform(val => {
 		// Unset legacy slots stay `undefined` so they can fall back to a saved build
@@ -158,10 +152,10 @@ export type CalculatorParams = z.infer<typeof CalculatorParams>;
 export const BuildForm = z.object({
 	id: z.string().default(() => nanoid(10)),
 	name: z.string().default(''),
-	slug: z.string().nullish(),
+	slug: z.string().nullable().default(null),
 	class: z.preprocess(normalizeGroupId, z.string().default('')),
 	rows: z.number().min(1).max(11).default(7),
-	maxPoints: z.number().int().nonnegative().safe().optional(),
+	maxPoints: z.number().int().nonnegative().nullable().default(null),
 	points: z.array(z.array(z.number())).default([[], [], []]),
 	createdById: z.string().nullable().default(null),
 	createdBy: z

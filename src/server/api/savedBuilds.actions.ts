@@ -31,7 +31,6 @@ export const upsertSavedBuild = serverFunction({
 				.insert(savedBuild)
 				.values({
 					...restInput,
-					maxPoints: input.maxPoints ?? null,
 					talents: bitPack(points),
 					createdById: user.id,
 					createdAt: new Date(),
@@ -48,7 +47,6 @@ export const upsertSavedBuild = serverFunction({
 				.update(savedBuild)
 				.set({
 					...omit(restInput, ['createdBy', 'createdById', 'createdAt']),
-					maxPoints: input.maxPoints ?? null,
 					talents: bitPack(points),
 					updatedAt: new Date()
 				})
@@ -70,11 +68,7 @@ export const upsertSavedBuild = serverFunction({
 		if (!build)
 			throw Errors.generic({ message: 'Saved build could not be retrieved' });
 
-		return {
-			...build,
-			maxPoints: build.maxPoints ?? undefined,
-			points: unpackPoints(build.talents)
-		};
+		return { ...build, points: unpackPoints(build.talents) };
 	}
 });
 

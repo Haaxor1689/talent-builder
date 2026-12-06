@@ -81,7 +81,6 @@ export const upsertCollection = serverFunction({
 				.insert(collection)
 				.values({
 					...input,
-					maxPoints: input.maxPoints ?? null,
 					createdById: user.id,
 					createdAt: now,
 					updatedAt: now
@@ -97,7 +96,6 @@ export const upsertCollection = serverFunction({
 				.update(collection)
 				.set({
 					...input,
-					maxPoints: input.maxPoints ?? null,
 					createdById: current.createdById,
 					createdAt: current.createdAt,
 					updatedAt: now

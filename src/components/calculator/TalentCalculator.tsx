@@ -133,9 +133,7 @@ const TalentCalculator = ({
 		points: params.points ?? values?.points,
 		rows: params.rows ?? values?.rows,
 		maxPoints:
-			params.maxPoints === null
-				? undefined
-				: (params.maxPoints ?? values?.maxPoints)
+			params.maxPoints === undefined ? values?.maxPoints : params.maxPoints
 	});
 	const parsed = result.success ? result.data : BuildForm.parse({});
 	const defaultValues = {

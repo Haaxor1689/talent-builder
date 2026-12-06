@@ -5,7 +5,6 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { db } from '#server/db/index.ts';
 import { serverFunction } from '#server/helpers.ts';
 import { canView } from '#utils/auth.ts';
-import type { TalentGroupInfo } from '#utils/classes.ts';
 
 import { columns, getUser } from '.';
 
@@ -33,12 +32,12 @@ export const listTalentGroups = serverFunction({
 		const user = await getUser();
 		return groups
 			.filter(group => canView(user, group))
-			.map(({ slug, color, ...group }) => ({
+			.map(group => ({
 				id: group.id,
 				name: group.name,
 				icon: group.icon,
-				slug: slug ?? undefined,
-				color: color ?? undefined
-			})) satisfies TalentGroupInfo[];
+				slug: group.slug,
+				color: group.color
+			}));
 	}
 });

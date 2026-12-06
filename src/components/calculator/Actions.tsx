@@ -117,7 +117,7 @@ const Actions = ({ treeIds, trees, isNew }: Props) => {
 								trees: canonicalIds.join(',')
 							});
 							if (values.class) params.set('class', values.class);
-							if (values.maxPoints !== undefined)
+							if (values.maxPoints !== null)
 								params.set('maxPoints', values.maxPoints.toString());
 							const newUrl = `/calculator?${params.toString()}`;
 							toast({ message: 'New copy created!', type: 'success' });

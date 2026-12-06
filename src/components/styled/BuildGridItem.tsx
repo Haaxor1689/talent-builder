@@ -7,13 +7,14 @@ import RelativeTime from '#components/styled/RelativeTime.tsx';
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
 import useTalentGroups from '#hooks/useTalentGroups.tsx';
 import { type savedBuild, type user } from '#server/db/schema.ts';
+import { styleColor } from '#utils/classes.ts';
 import { formatDateTime } from '#utils/index.ts';
 
 import SpellIcon from '../styled/SpellIcon';
 import TextButton from '../styled/TextButton';
 import Tooltip from '../styled/Tooltip';
 
-type Props = Omit<typeof savedBuild.$inferSelect, 'maxPoints'> & {
+type Props = typeof savedBuild.$inferSelect & {
 	href: string;
 	createdBy: Pick<typeof user.$inferSelect, 'image' | 'name' | 'role'>;
 };
@@ -58,7 +59,7 @@ const BuildGridItem = (item: Props) => {
 					<div className="flex flex-col gap-1 text-inherit">
 						<p
 							className="truncate text-lg text-inherit"
-							style={{ color: classInfo?.color ?? undefined }}
+							style={styleColor(classInfo?.color)}
 						>
 							{item.name ? `${item.name} ` : ''}
 							{classInfo?.name}

@@ -27,7 +27,7 @@ import { type getCollectionTrees } from '#server/api/collection.ts';
 import { type ServerFunctionReturn } from '#server/helpers.ts';
 import { CollectionForm } from '#server/schemas.ts';
 import { canEdit } from '#utils/auth.ts';
-import { getCollectionGroupIds } from '#utils/classes.ts';
+import { getCollectionGroupIds, styleColor } from '#utils/classes.ts';
 import { getGroupTabCount } from '#utils/collection.ts';
 import { nullableInput, zodResolver } from '#utils/index.ts';
 
@@ -173,9 +173,7 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 					const calculatorContent = classInfo && (
 						<>
 							<SpellIcon icon={classInfo.icon} className="size-12" />
-							<span style={{ color: classInfo.color ?? undefined }}>
-								{classInfo.name}
-							</span>
+							<span style={styleColor(classInfo.color)}>{classInfo.name}</span>
 						</>
 					);
 					const calculatorLink = hasTrees ? (

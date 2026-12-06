@@ -14,7 +14,7 @@ import SpellIcon from './SpellIcon';
 import TextButton from './TextButton';
 
 type Props = {
-	item: Omit<CollectionForm, 'maxPoints'>;
+	item: CollectionForm;
 	href: string;
 };
 
