@@ -29,7 +29,7 @@ const legacyClassMasks: Record<number, string> = {
 	1024: 'druid'
 };
 
-const defaultGroupIds = Object.values(legacyClassMasks);
+export const defaultGroupIds = Object.values(legacyClassMasks);
 
 /** Group id for a legacy class mask, empty when the mask is unknown or unset. */
 export const maskToGroupId = (mask?: number | null) =>
@@ -41,7 +41,3 @@ export const normalizeGroupId = (value: unknown): string => {
 	const text = String(value).trim();
 	return /^\d+$/.test(text) ? maskToGroupId(Number(text)) : text;
 };
-
-/** Group ids available in a collection; an empty selection means the built-in groups. */
-export const getCollectionGroupIds = (selected?: readonly string[] | null) =>
-	selected?.length ? [...selected] : defaultGroupIds;

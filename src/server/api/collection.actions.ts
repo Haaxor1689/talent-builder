@@ -14,6 +14,7 @@ import {
 import { serverFunction } from '#server/helpers.ts';
 import { CollectionForm, CollectionsFilters } from '#server/schemas.ts';
 import { canEdit, canView } from '#utils/auth.ts';
+import { createCollectionGroups } from '#utils/collection.ts';
 import { Errors } from '#utils/errors.ts';
 
 import { columns, createdBy, getUser, uniqueSlugException } from '.';
@@ -80,10 +81,12 @@ export const upsertCollection = serverFunction({
 		});
 
 		const now = new Date();
-		const { groups, ...values } = input;
+		const { groups: inputGroups, ...values } = input;
+		const groups = current ? inputGroups : createCollectionGroups(inputGroups);
 		const groupRows = Object.entries(groups).map(([groupId, group]) => ({
 			collectionId: input.id,
 			groupId,
+			position: group.position,
 			notes: group.notes?.trim() ? group.notes : null,
 			trees: group.trees
 		}));

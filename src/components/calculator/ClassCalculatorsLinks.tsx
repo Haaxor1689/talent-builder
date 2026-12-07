@@ -3,25 +3,25 @@
 import Link from 'next/link';
 
 import useTalentGroups from '#hooks/useTalentGroups.tsx';
-import { getCollectionGroupIds, styleColor } from '#utils/classes.ts';
+import { styleColor } from '#utils/classes.ts';
 
 import ScrollArea from '../styled/ScrollArea';
 import SpellIcon from '../styled/SpellIcon';
 
 type Props = {
 	urlBase?: string;
-	groupIds?: readonly string[];
+	groupIds: readonly string[];
 };
 
 const ClassCalculatorsLinks = ({ urlBase, groupIds }: Props) => {
 	const { getGroup } = useTalentGroups();
-	const visibleGroupIds = groupIds ?? getCollectionGroupIds();
+
 	return (
 		<ScrollArea
 			containerClassName="haax-surface-0"
 			contentClassName="flex flex-row justify-evenly"
 		>
-			{visibleGroupIds.map(id => {
+			{groupIds.map(id => {
 				const group = getGroup(id);
 				if (!group) return null;
 				return (

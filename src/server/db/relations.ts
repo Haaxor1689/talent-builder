@@ -42,6 +42,10 @@ export const relations = defineRelations(schema, r => ({
 			from: r.collectionGroup.collectionId,
 			to: r.collection.id,
 			optional: false
+		}),
+		group: r.one.talentGroup({
+			from: r.collectionGroup.groupId,
+			to: r.talentGroup.id
 		})
 	},
 	collectionTree: {

@@ -229,6 +229,7 @@ export const collectionGroup = sqliteTable(
 	{
 		collectionId: text('collectionId', { length: 11 }).notNull(),
 		groupId: text('groupId', { length: 36 }).notNull(),
+		position: integer('position').default(0).notNull(),
 		notes: text('notes'),
 		trees: idList('trees')
 			.default(sql`''`)

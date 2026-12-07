@@ -141,17 +141,6 @@ const getDefaultValues = (
 	};
 };
 
-type Props = {
-	urlBase?: string;
-	groupIds?: readonly string[];
-	values?: Partial<BuildForm>;
-	treeIds: string[];
-	trees: (TalentForm | undefined)[];
-	isNew?: boolean;
-	footer?: ReactNode;
-	initialSearch: CalculatorParams;
-};
-
 const calculatorInstructionsText = dedent`
 # Calculator Basics
 
@@ -173,6 +162,17 @@ As you make changes, the calculator will automatically update the URL to reflect
 
 Signed in users can also save build templates. All saved builds are public and can be found in your profile. You can also clone and modify existing builds from other users.
 `;
+
+type Props = {
+	urlBase?: string;
+	groupIds?: readonly string[];
+	values?: Partial<BuildForm>;
+	treeIds: string[];
+	trees: (TalentForm | undefined)[];
+	isNew?: boolean;
+	footer?: ReactNode;
+	initialSearch: CalculatorParams;
+};
 
 const TalentCalculator = ({
 	urlBase,
@@ -214,7 +214,7 @@ const TalentCalculator = ({
 		<FormProvider {...formProps}>
 			<TreePickProvider treeIds={treeIds} classId={classId} rows={rows}>
 				<UrlSync values={values} treeIds={treeIds} />
-				{urlBase && (
+				{urlBase && groupIds && (
 					<ClassCalculatorsLinks urlBase={urlBase} groupIds={groupIds} />
 				)}
 				<form className="haax-surface-3">

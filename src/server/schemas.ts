@@ -82,14 +82,24 @@ export const CollectionForm = z.object({
 	visibility: z.enum(ItemVisibility).default('public'),
 	notes: z.string().nullable().default(null),
 	maxPoints: z.number().int().nonnegative().nullable().default(null),
-	groupIds: z.array(z.string()).default([]),
 	groups: z
 		.record(
 			z.string(),
 			z.object({
+				position: z.number().int().nonnegative().default(0),
 				notes: z.string().nullable().default(null),
 				// Tree ids by tab index, empty string marks an unassigned tab
-				trees: z.array(z.string()).default([])
+				trees: z.array(z.string()).default([]),
+				group: z
+					.object({
+						id: z.string(),
+						name: z.string(),
+						slug: z.string().nullable(),
+						icon: z.string(),
+						color: z.string().nullable()
+					})
+					.nullable()
+					.optional()
 			})
 		)
 		.default({}),

@@ -30,14 +30,26 @@ export const getCollection = serverFunction({
 			where: slugOrId(input.slugOrId),
 			with: {
 				...createdBy,
-				groups: columns('groupId', 'notes', 'trees')
+				groups: {
+					...columns('groupId', 'position', 'notes', 'trees'),
+					orderBy: { position: 'asc', groupId: 'asc' },
+					with: {
+						group: columns('id', 'name', 'slug', 'icon', 'color')
+					}
+				}
 			}
 		});
 		if (!r) {
 			cacheTag(missingTag('collections', input.slugOrId));
 			return undefined;
 		}
-		tagDependencies(collectionTags(r));
+		tagDependencies([
+			...collectionTags(r),
+			...r.groups.flatMap(({ groupId }) => [
+				`talentGroups:id:${groupId}`,
+				missingTag('talentGroups', groupId)
+			])
+		]);
 		return {
 			...r,
 			groups: Object.fromEntries(

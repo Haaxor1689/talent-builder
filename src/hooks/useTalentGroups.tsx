@@ -9,7 +9,11 @@ import { invoke } from '#utils/index.ts';
 const noGroups: TalentGroupInfo[] = [];
 
 const useTalentGroups = () => {
-	const { data: groups = noGroups, isPending } = useQuery({
+	const {
+		data: groups = noGroups,
+		isPending,
+		isError
+	} = useQuery({
 		queryKey: ['talent-groups'],
 		queryFn: () => invoke(listTalentGroups()),
 		staleTime: Infinity
@@ -17,6 +21,7 @@ const useTalentGroups = () => {
 	return {
 		groups,
 		isPending,
+		isError,
 		/** Looks up a group by id or slug. */
 		getGroup: (idOrSlug?: string | null) =>
 			idOrSlug

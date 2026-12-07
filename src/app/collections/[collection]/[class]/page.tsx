@@ -3,15 +3,14 @@ import { type Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import TalentCalculator from '#components/calculator/TalentCalculator.tsx';
-import ClassNotes from '#components/collection/ClassNotes.tsx';
+import Md from '#components/styled/Md.tsx';
 import TextButton from '#components/styled/TextButton.tsx';
 import { env } from '#env.js';
 import { getCollection } from '#server/api/collection.ts';
 import { getTalentGroup } from '#server/api/talentGroup.ts';
 import { getTalentTree } from '#server/api/talentTree.ts';
 import { CalculatorParams } from '#server/schemas.ts';
-import { getCollectionGroupIds } from '#utils/classes.ts';
-import { getGroupTabCount } from '#utils/collection.ts';
+import { getGroupTabCount, getOrderedGroupIds } from '#utils/collection.ts';
 import { getIconPath, invoke } from '#utils/index.ts';
 
 type Props = PageProps<'/collections/[collection]/[class]'>;
@@ -23,8 +22,7 @@ const resolveGroup = async (params: { collection: string; class: string }) => {
 		invoke(getTalentGroup({ slugOrId: decodeURIComponent(params.class) }))
 	]);
 	if (!collection || !group) return undefined;
-	if (!getCollectionGroupIds(collection.groupIds).includes(group.id))
-		return undefined;
+	if (!Object.hasOwn(collection.groups, group.id)) return undefined;
 	return { collection, group };
 };
 
@@ -66,7 +64,7 @@ const TalentTreePage = async ({ params, searchParams }: Props) => {
 			id ? invoke(getTalentTree({ slugOrId: id })) : undefined
 		)
 	);
-	const groupIds = getCollectionGroupIds(collection.groupIds).filter(
+	const groupIds = getOrderedGroupIds(collection.groups).filter(
 		id => getGroupTabCount(collection.groups, id) > 0
 	);
 
@@ -93,7 +91,14 @@ const TalentTreePage = async ({ params, searchParams }: Props) => {
 						...(trees.length ? trees : [undefined]).map(t => t?.rows ?? 7)
 					)
 				}}
-				footer={<ClassNotes collection={collection} groupId={group.id} />}
+				footer={
+					<Md
+						text={
+							collection.groups[group.id]?.notes ??
+							'*This class contains no notes.*'
+						}
+					/>
+				}
 			/>
 		</>
 	);
