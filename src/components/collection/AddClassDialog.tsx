@@ -1,5 +1,6 @@
 'use client';
 
+import { Shapes } from 'lucide-react';
 import { useState } from 'react';
 
 import Dialog, { closeDialog } from '#components/styled/Dialog.tsx';
@@ -70,6 +71,17 @@ const AddClassDialog = ({ existingIds, onAdd }: Props) => {
 		>
 			<h3 className="haax-color">Add class</h3>
 			<hr />
+			<p className="text-blue-gray">
+				Missing a class?{' '}
+				<TextButton
+					type="link"
+					href="/collections/classes"
+					icon={<Shapes />}
+					className="-m-2 inline-block"
+				>
+					Browse or create classes
+				</TextButton>
+			</p>
 			{open && <ClassChoices existingIds={existingIds} onAdd={onAdd} />}
 		</Dialog>
 	);

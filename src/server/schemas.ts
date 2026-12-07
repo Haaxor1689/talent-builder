@@ -117,6 +117,31 @@ export const CollectionForm = z.object({
 });
 export type CollectionForm = z.infer<typeof CollectionForm>;
 
+export const TalentGroupForm = z.object({
+	id: z.string().default(() => nanoid(10)),
+	icon: z.string().default('inv_misc_questionmark'),
+	name: z.string().trim().min(1, 'Name is required').default('New class'),
+	slug: z.string().nullable().default(null),
+	color: z
+		.string()
+		.regex(/^#[0-9a-fA-F]{6}$/, 'Color must be a #rrggbb hex value')
+		.nullable()
+		.default(null),
+	visibility: z.enum(ItemVisibility).default('public'),
+	createdById: z.string().nullable().default(null),
+	createdBy: z
+		.object({
+			name: z.string(),
+			image: z.string().nullable(),
+			role: z.enum(UserRoles)
+		})
+		.nullable()
+		.default(null),
+	createdAt: z.coerce.date().nullable().default(null),
+	updatedAt: z.coerce.date().nullable().default(null)
+});
+export type TalentGroupForm = z.infer<typeof TalentGroupForm>;
+
 export const CollectionsFilters = z.object({
 	name: z.string().optional().default(''),
 	from: z.string().optional().default('')
