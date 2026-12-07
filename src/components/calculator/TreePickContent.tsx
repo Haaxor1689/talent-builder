@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import cls from 'classnames';
-import { ListFilter } from 'lucide-react';
+import { ListFilter, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { Fragment, useEffect, useRef } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -19,6 +19,7 @@ import { invoke, zodResolver } from '#utils/index.ts';
 import { closeDialog } from '../styled/Dialog';
 import ScrollArea from '../styled/ScrollArea';
 import Spinner from '../styled/Spinner';
+import TextButton from '../styled/TextButton';
 import { withTrees } from './treesUrl';
 
 type Props = {
@@ -26,9 +27,10 @@ type Props = {
 	treeIds: string[];
 	classId: string;
 	rows: number;
+	onClear: (event: React.MouseEvent<HTMLButtonElement>) => void;
 };
 
-const TreePickContent = ({ idx, treeIds, classId, rows }: Props) => {
+const TreePickContent = ({ idx, treeIds, classId, rows, onClear }: Props) => {
 	const pathname = usePathname();
 	const form = useForm({
 		defaultValues: { name: '', from: '', class: classId, rows },
@@ -75,7 +77,13 @@ const TreePickContent = ({ idx, treeIds, classId, rows }: Props) => {
 
 	return (
 		<FormProvider {...form}>
-			<div className="flex flex-col items-stretch gap-2 p-3 md:flex-row md:items-center">
+			<div className="flex items-center justify-between gap-2 px-3 pt-3">
+				<h3 className="haax-color">Pick Tree</h3>
+				<TextButton icon={<X />} onClick={onClear} className="text-red">
+					Clear
+				</TextButton>
+			</div>
+			<div className="flex flex-col items-stretch gap-2 px-3 pb-3 md:flex-row md:items-center">
 				<div className="flex grow items-center gap-2">
 					<ListFilter size={26} />
 					<Input

@@ -183,6 +183,7 @@ await test('collection and non-owner calculators only offer clone', () => {
 
 		assert.match(ownerHtml, /title="Save build"/);
 		assert.match(ownerHtml, /title="Delete"/);
+		assert.doesNotMatch(ownerHtml, /title="Remove tree"/);
 		const newHtml = renderCalculator({ isNew: true, trees: [tree] });
 		assert.match(newHtml, /title="Save build"/);
 		assert.doesNotMatch(newHtml, /title="Clone"/);
@@ -199,11 +200,21 @@ await test('tree picker initializes its own class, version, and author filters',
 	);
 	const html = renderToStaticMarkup(
 		<QueryClientProvider client={queryClient}>
-			<TreePickContent idx={0} treeIds={[]} classId="paladin" rows={9} />
+			<TreePickContent
+				idx={0}
+				treeIds={[]}
+				classId="paladin"
+				rows={9}
+				onClear={() => {}}
+			/>
 		</QueryClientProvider>
 	);
 	assert.match(html, /Paladin/);
 	assert.match(html, /2\.4\.3/);
 	assert.match(html, /placeholder="Author"/);
 	assert.match(html, /placeholder="Tree name"/);
+	assert.match(html, /Pick Tree/);
+	const clearButton = html.match(/<button\b[^>]*>[\s\S]*?Clear<\/button>/)?.[0];
+	assert.ok(clearButton);
+	assert.doesNotMatch(clearButton, /pointer-events-none|tabindex="-1"/);
 });

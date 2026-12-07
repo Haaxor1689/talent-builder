@@ -1,32 +1,95 @@
 'use server';
 
-import { eq } from 'drizzle-orm';
+import { EmptyFilter, eq } from 'drizzle-orm';
 import { cacheLife, cacheTag, updateTag } from 'next/cache';
+import { z } from 'zod';
 
 import { itemWriteTags } from '#server/cacheTags.ts';
 import { db } from '#server/db/index.ts';
 import { talentGroup } from '#server/db/schema.ts';
 import { serverFunction } from '#server/helpers.ts';
-import { TalentGroupForm } from '#server/schemas.ts';
+import { ClassesFilters, TalentGroupForm } from '#server/schemas.ts';
 import { canEdit, canView } from '#utils/auth.ts';
 import { Errors } from '#utils/errors.ts';
 
-import { columns, createdBy, getUser, uniqueSlugException } from '.';
+import { columns, createdBy, getUser, slugOrId, uniqueSlugException } from '.';
 
-/** Talent groups visible to the current user, with an `editable` flag for the current user. */
-export const listTalentGroupItems = serverFunction({
+export const listInfiniteTalentGroups = serverFunction({
+	input: ClassesFilters.extend({
+		limit: z.number().int().min(1).max(100).optional(),
+		cursor: z.number().int().min(0).optional()
+	}),
 	session: () => getUser().then(u => (u ? { id: u.id, role: u.role } : null)),
-	query: async (_input, user) => {
-		const groups = await db.query.talentGroup.findMany({
-			orderBy: { createdAt: 'asc' },
+	query: async (input, user) => {
+		const { limit = 32, cursor: offset = 0 } = input;
+		const authors = input.from
+			? (
+					await db.query.user.findMany({
+						where: { name: { like: `%${input.from}%` } },
+						...columns('id')
+					})
+				).map(author => author.id)
+			: [];
+		if (input.from && !authors.length)
+			return { items: [], nextCursor: undefined };
+
+		const items = await db.query.talentGroup.findMany({
+			limit: limit + 1,
+			offset,
+			orderBy: { updatedAt: 'desc', id: 'asc' },
+			where: {
+				AND: [
+					{
+						OR:
+							user?.role !== 'admin'
+								? [
+										{ visibility: 'public' },
+										{ createdById: user?.id ?? EmptyFilter }
+									]
+								: EmptyFilter
+					},
+					{ name: input.name ? { like: `%${input.name}%` } : EmptyFilter },
+					{ createdById: authors.length ? { in: authors } : EmptyFilter }
+				]
+			},
 			with: createdBy
 		});
-		return groups
-			.filter(group => canView(user, group))
-			.map(({ notes: _notes, ...group }) => ({
+		const hasMore = items.length > limit;
+		if (hasMore) items.pop();
+		return {
+			items: items.map(({ notes: _notes, ...group }) => ({
 				...group,
 				editable: canEdit(user, group)
-			}));
+			})),
+			nextCursor: hasMore ? offset + items.length : undefined
+		};
+	}
+});
+
+export const getTalentGroupForPicker = serverFunction({
+	input: z.object({ slugOrId: z.string() }),
+	session: () => getUser().then(u => (u ? { id: u.id, role: u.role } : null)),
+	query: async (input, user) => {
+		const group = await db.query.talentGroup.findFirst({
+			where: slugOrId(input.slugOrId),
+			...columns(
+				'id',
+				'slug',
+				'name',
+				'icon',
+				'color',
+				'visibility',
+				'createdById'
+			)
+		});
+		if (!group || !canView(user, group)) return null;
+		return {
+			id: group.id,
+			slug: group.slug,
+			name: group.name,
+			icon: group.icon,
+			color: group.color
+		};
 	}
 });
 

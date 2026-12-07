@@ -122,6 +122,7 @@ const ClassDialog = ({ group }: Props) => {
 							await invoke(upsertTalentGroup(formProps.getValues()));
 							await Promise.all([
 								queryClient.invalidateQueries({ queryKey: ['talent-groups'] }),
+								queryClient.invalidateQueries({ queryKey: ['talent-group'] }),
 								queryClient.invalidateQueries({
 									queryKey: ['talent-group-items']
 								})

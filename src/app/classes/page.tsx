@@ -3,6 +3,7 @@ import { type Metadata } from 'next';
 import ClassDialog from '#components/class/ClassDialog.tsx';
 import PageTitle from '#components/layout/PageTitle.tsx';
 
+import ClassesFiltersSection from './ClassesFiltersSection';
 import ClassesGrid from './ClassesGrid';
 
 export const metadata: Metadata = {
@@ -16,6 +17,7 @@ const Page = () => (
 		<PageTitle title="Classes">
 			<ClassDialog />
 		</PageTitle>
+		<ClassesFiltersSection />
 		<ClassesGrid />
 	</>
 );

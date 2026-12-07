@@ -1,9 +1,14 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { createContext, type ReactNode, use, useState } from 'react';
+import { useFormContext } from 'react-hook-form';
 
-import Dialog from '../styled/Dialog';
+import { type BuildForm } from '#server/schemas.ts';
+
+import Dialog, { closeDialog } from '../styled/Dialog';
 import TreePickContent from './TreePickContent';
+import { clearTree, withTrees } from './treesUrl';
 
 const TreePickContext = createContext<
 	{ open: (idx: number) => void } | undefined
@@ -27,6 +32,8 @@ type Props = {
 
 const TreePickProvider = ({ treeIds, classId, rows, children }: Props) => {
 	const [idx, setIdx] = useState<number>();
+	const { getValues, setValue } = useFormContext<BuildForm>();
+	const router = useRouter();
 
 	return (
 		<Dialog
@@ -54,6 +61,24 @@ const TreePickProvider = ({ treeIds, classId, rows, children }: Props) => {
 					treeIds={treeIds}
 					classId={classId}
 					rows={rows}
+					onClear={event => {
+						if (treeIds[idx]) {
+							const { ids, points } = clearTree(
+								treeIds,
+								getValues('points'),
+								idx
+							);
+							setValue('points', points);
+							router.push(
+								`${window.location.pathname}?${withTrees(
+									new URLSearchParams(window.location.search),
+									ids,
+									points
+								)}`
+							);
+						}
+						closeDialog(event);
+					}}
 				/>
 			)}
 		</Dialog>

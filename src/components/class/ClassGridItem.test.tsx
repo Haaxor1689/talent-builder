@@ -19,7 +19,22 @@ await test('class links filter trees by the class ID, not its slug', () => {
 		slug: 'custom-class',
 		name: 'Custom class'
 	});
+
 	const html = renderToStaticMarkup(<ClassGridItem item={item} />);
 
 	assert.match(html, /href="\/trees\?class=custom%26id"/);
+});
+
+await test('class items accept an optional action and render picker buttons', () => {
+	const item = TalentGroupForm.parse({ id: 'class', name: 'Custom class' });
+	const listing = renderToStaticMarkup(
+		<ClassGridItem item={item} action={<span>Custom action</span>} />
+	);
+	const picker = renderToStaticMarkup(
+		<ClassGridItem item={item} selected onPick={() => {}} />
+	);
+	assert.match(listing, /Custom action/);
+	assert.match(listing, /href="\/trees\?class=class"/);
+	assert.match(picker, /aria-pressed="true"/);
+	assert.doesNotMatch(picker, /href="\/trees/);
 });

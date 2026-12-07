@@ -148,6 +148,9 @@ export const CollectionsFilters = z.object({
 });
 export type CollectionsFilters = z.infer<typeof CollectionsFilters>;
 
+export const ClassesFilters = CollectionsFilters;
+export type ClassesFilters = z.infer<typeof ClassesFilters>;
+
 export const CalculatorParams = z
 	.object({
 		trees: z.string().optional(),

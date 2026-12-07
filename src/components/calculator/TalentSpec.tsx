@@ -6,7 +6,6 @@ import {
 	ArrowRight,
 	ExternalLink,
 	NotebookPen,
-	Trash2,
 	Workflow,
 	X
 } from 'lucide-react';
@@ -23,7 +22,7 @@ import SpellIcon from '../styled/SpellIcon';
 import TextButton from '../styled/TextButton';
 import TalentPreview from './TalentPreview';
 import { useTreePick } from './TreePick';
-import { clearTree, swapTrees, withTrees } from './treesUrl';
+import { swapTrees, withTrees } from './treesUrl';
 
 type Props = {
 	idx: number;
@@ -74,8 +73,6 @@ const TreeOrderActions = ({ idx, treeIds }: Pick<Props, 'idx' | 'treeIds'>) => {
 
 	const move = (to: number) =>
 		go(swapTrees(treeIds, getValues('points'), idx, to));
-	const remove = () => go(clearTree(treeIds, getValues('points'), idx));
-
 	return (
 		<>
 			<TextButton
@@ -91,12 +88,6 @@ const TreeOrderActions = ({ idx, treeIds }: Pick<Props, 'idx' | 'treeIds'>) => {
 				onClick={() => move(idx + 1)}
 				disabled={idx >= treeIds.length - 1}
 				className="text-sm text-blue-gray icon-size-4"
-			/>
-			<TextButton
-				icon={<Trash2 />}
-				title="Remove tree"
-				onClick={remove}
-				className="text-sm text-red icon-size-4"
 			/>
 		</>
 	);
