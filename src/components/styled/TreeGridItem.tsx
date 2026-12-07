@@ -22,6 +22,7 @@ type Item = {
 	label?: string;
 	active?: boolean;
 	hideTooltip?: boolean;
+	hideExtra?: boolean;
 	onClick?: (e: React.MouseEvent) => void;
 	onDragStart?: (e: React.DragEvent) => void;
 };
@@ -32,6 +33,7 @@ const TreeGridItem = ({
 	label,
 	active,
 	hideTooltip,
+	hideExtra,
 	onClick,
 	onDragStart
 }: Item) => {
@@ -107,35 +109,36 @@ const TreeGridItem = ({
 						icon={item.icon}
 						showDefault
 						extraContent={
-							classInfo && (
-								<SpellIcon
-									icon={classInfo.icon}
-									className="absolute! -right-2 -bottom-2 size-6"
-								/>
+							!hideExtra && (
+								<>
+									{classInfo && (
+										<SpellIcon
+											icon={classInfo.icon}
+											className="absolute! -right-2 -bottom-2 size-6"
+										/>
+									)}
+									<GameVersionLogo
+										rows={item.rows}
+										className="absolute -top-2"
+									/>
+								</>
 							)
 						}
 					/>
 
 					<div className="flex shrink grow flex-col gap-1 text-inherit">
-						<div
-							className={cls(
-								'-ml-1 flex items-center gap-1.5',
-								item.visibility === 'private' && 'text-warm-green'
-							)}
-						>
-							<GameVersionLogo rows={item.rows} />
+						<div className="flex items-center gap-1.5">
 							<p className="shrink truncate overflow-hidden text-lg whitespace-nowrap text-inherit">
 								{item.name}
 							</p>
-							{item.visibility === 'private' && <EyeOff size={14} />}
 						</div>
-						<div className="flex items-center gap-1.5">
+						<div className="flex items-center gap-1.5 text-blue-gray">
 							{item.createdBy ? (
 								<UserAvatar image={item.createdBy.image} />
 							) : (
-								<CloudOff className="text-blue-gray" />
+								<CloudOff className="size-5 text-blue-gray" />
 							)}
-							<span className="shrink truncate overflow-hidden whitespace-nowrap text-blue-gray">
+							<span className="shrink truncate overflow-hidden whitespace-nowrap text-inherit">
 								{date ? (
 									<RelativeTime
 										date={date.toISOString()}
@@ -145,6 +148,15 @@ const TreeGridItem = ({
 									'Local only'
 								)}
 							</span>
+							{item.visibility === 'private' && (
+								<>
+									•
+									<span className="flex items-center gap-1 text-warm-green">
+										<EyeOff size={14} className="m-1 mr-0 size-4" />
+										Private
+									</span>
+								</>
+							)}
 						</div>
 					</div>
 				</Link>

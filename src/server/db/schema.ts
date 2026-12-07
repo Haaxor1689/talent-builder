@@ -1,4 +1,6 @@
+import { sql } from 'drizzle-orm';
 import {
+	customType,
 	index,
 	integer,
 	primaryKey,
@@ -199,14 +201,6 @@ export const collection = sqliteTable(
 			.default('[]')
 			.notNull()
 			.$type<string[]>(),
-		assignedTrees: text('assignedTrees', { mode: 'json' })
-			.default('{}')
-			.notNull()
-			.$type<Record<string, string>>(),
-		classNotes: text('classNotes', { mode: 'json' })
-			.default('{}')
-			.notNull()
-			.$type<Record<string, string>>(),
 		createdById: text('createdById', { length: 255 }).notNull(),
 		createdAt: integer('createdAt', { mode: 'timestamp' }).notNull(),
 		updatedAt: integer('updatedAt', { mode: 'timestamp' }).notNull()
@@ -217,6 +211,30 @@ export const collection = sqliteTable(
 		index('collections_visibility_idx').on(t.visibility),
 		index('collections_updatedAt_idx').on(t.updatedAt)
 	]
+);
+
+/** Comma separated list of ids, where an empty value marks a skipped slot. */
+const idList = customType<{ data: string[]; driverData: string }>({
+	dataType: () => 'text',
+	toDriver: value => {
+		const list = [...value];
+		while (list.length && !list[list.length - 1]) list.pop();
+		return list.join(',');
+	},
+	fromDriver: value => (value ? value.split(',') : [])
+});
+
+export const collectionGroup = sqliteTable(
+	'collectionGroup',
+	{
+		collectionId: text('collectionId', { length: 11 }).notNull(),
+		groupId: text('groupId', { length: 36 }).notNull(),
+		notes: text('notes'),
+		trees: idList('trees')
+			.default(sql`''`)
+			.notNull()
+	},
+	t => [primaryKey({ columns: [t.collectionId, t.groupId] })]
 );
 
 export const savedBuild = sqliteTable(

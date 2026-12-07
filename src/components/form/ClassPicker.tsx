@@ -13,12 +13,11 @@ import TextButton from '../styled/TextButton';
 
 type Props = {
 	name: string;
-	title?: string;
 	disabled?: boolean;
 	large?: boolean;
 };
 
-const ClassPicker = ({ name, title, disabled, large }: Props) => {
+const ClassPicker = ({ name, disabled, large }: Props) => {
 	const { field } = useController({ name });
 	const { groups, getGroup } = useTalentGroups();
 	const selectedId = field.value as string;
@@ -40,7 +39,6 @@ const ClassPicker = ({ name, title, disabled, large }: Props) => {
 					className={cls('text-blue-gray', { 'gap-2 h2': large })}
 					style={styleColor(group?.color)}
 				>
-					{title ? `${title} ` : ''}
 					{group?.name ?? 'Any class'}
 				</TextButton>
 			)}

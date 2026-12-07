@@ -16,7 +16,8 @@ import { columns, createdBy, slugOrId } from '.';
 const findCollectionByIdOrSlug = (value: string) =>
 	db.query.collection.findFirst({
 		where: slugOrId(value),
-		...columns('id', 'assignedTrees', 'createdById')
+		...columns('id', 'createdById'),
+		with: { groups: columns('trees') }
 	});
 
 export const getCollection = serverFunction({
@@ -27,11 +28,22 @@ export const getCollection = serverFunction({
 
 		const r = await db.query.collection.findFirst({
 			where: slugOrId(input.slugOrId),
-			with: createdBy
+			with: {
+				...createdBy,
+				groups: columns('groupId', 'notes', 'trees')
+			}
 		});
-		if (r) tagDependencies(collectionTags(r));
-		else cacheTag(missingTag('collections', input.slugOrId));
-		return r;
+		if (!r) {
+			cacheTag(missingTag('collections', input.slugOrId));
+			return undefined;
+		}
+		tagDependencies(collectionTags(r));
+		return {
+			...r,
+			groups: Object.fromEntries(
+				r.groups.map(({ groupId, ...group }) => [groupId, group])
+			)
+		};
 	}
 });
 

@@ -7,7 +7,7 @@ import SlugInput from '#components/form/SlugInput.tsx';
 import useAsyncAction from '#hooks/useAsyncAction.tsx';
 import useTalentGroups from '#hooks/useTalentGroups.tsx';
 import { upsertSavedBuild } from '#server/api/savedBuilds.actions.ts';
-import { BuildForm, type TalentForm } from '#server/schemas.ts';
+import { type BuildForm, type TalentForm } from '#server/schemas.ts';
 import { invoke } from '#utils/index.ts';
 
 import Input from '../form/Input';
@@ -21,9 +21,11 @@ type Props = {
 	treeIds: string[];
 	trees: (TalentForm | undefined)[];
 	isNew?: boolean;
+	isCollection?: boolean;
+	classId: string;
 };
 
-const Actions = ({ treeIds, trees, isNew }: Props) => {
+const Actions = ({ treeIds, trees, isNew, isCollection, classId }: Props) => {
 	const { register, getValues, reset, control } = useFormContext<BuildForm>();
 	const [isPending, startTransition] = useAsyncAction();
 	// Not-found trees are kept by id (and points), so only empty builds can't be saved
@@ -37,7 +39,6 @@ const Actions = ({ treeIds, trees, isNew }: Props) => {
 	const id = useWatch({ name: 'id', control });
 	const name = useWatch({ name: 'name', control });
 	const slug = useController({ name: 'slug', control });
-	const cls = useWatch({ name: 'class', control });
 	const { getGroup } = useTalentGroups();
 	const createdById = useWatch({ name: 'createdById', control });
 
@@ -45,13 +46,11 @@ const Actions = ({ treeIds, trees, isNew }: Props) => {
 		session.data?.user.role === 'admin' ||
 		session.data?.user.id === createdById;
 
-	const fullName = [name, getGroup(cls)?.name].filter(Boolean).join(' ');
+	const fullName = [name, getGroup(classId)?.name].filter(Boolean).join(' ');
 
-	if (!session.data) return null;
 	return (
 		<>
-			<hr />
-			<div className="flex justify-end gap-2">
+			{session.data && !isCollection && (isNew === true || editable) && (
 				<Dialog
 					trigger={open => (
 						<TextButton
@@ -88,11 +87,7 @@ const Actions = ({ treeIds, trees, isNew }: Props) => {
 								})
 							);
 							const formValues = { ...values, ...newBuild };
-							const params = new URLSearchParams();
-							if (formValues.rows !== BuildForm.shape.rows.parse(undefined))
-								params.set('rows', formValues.rows.toString());
-							const search = params.toString();
-							const href = `/calculator/${newBuild.slug ?? newBuild.id}${search ? `?${search}` : ''}`;
+							const href = `/calculator/${newBuild.slug ?? newBuild.id}`;
 							reset(formValues);
 							toast({ message: 'Build saved!', type: 'success' });
 							router.push(href);
@@ -104,31 +99,31 @@ const Actions = ({ treeIds, trees, isNew }: Props) => {
 						Save
 					</TextButton>
 				</Dialog>
+			)}
 
-				{!isNew && (
-					<TextButton
-						icon={<Copy />}
-						title="Clone"
-						onClick={startTransition(async () => {
-							const values = getValues();
-							const params = new URLSearchParams({
-								points: bitPack(values.points),
-								rows: values.rows.toString(),
-								trees: canonicalIds.join(',')
-							});
-							if (values.class) params.set('class', values.class);
-							if (values.maxPoints !== null)
-								params.set('maxPoints', values.maxPoints.toString());
-							const newUrl = `/calculator?${params.toString()}`;
-							toast({ message: 'New copy created!', type: 'success' });
-							router.push(newUrl);
-						})}
-						disabled={isPending || !canSave}
-					/>
-				)}
+			{(!isNew || isCollection) && (
+				<TextButton
+					icon={<Copy />}
+					title="Clone"
+					onClick={startTransition(async () => {
+						const values = getValues();
+						const params = new URLSearchParams({
+							points: bitPack(values.points),
+							trees: canonicalIds.join(',')
+						});
+						if (values.maxPoints !== null)
+							params.set('maxPoints', values.maxPoints.toString());
+						const newUrl = `/calculator?${params.toString()}`;
+						toast({ message: 'New copy created!', type: 'success' });
+						router.push(newUrl);
+					})}
+					disabled={isPending || !canSave}
+				/>
+			)}
 
-				{!isNew && editable && <DeleteDialog name={fullName} />}
-			</div>
+			{session.data && !isCollection && !isNew && editable && (
+				<DeleteDialog name={fullName} />
+			)}
 		</>
 	);
 };

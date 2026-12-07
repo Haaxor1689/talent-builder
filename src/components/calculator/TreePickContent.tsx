@@ -4,17 +4,19 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import cls from 'classnames';
 import { ListFilter } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { type ComponentProps, Fragment, useEffect, useRef } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { Fragment, useEffect, useRef } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
 
+import ClassPicker from '#components/form/ClassPicker.tsx';
+import Input from '#components/form/Input.tsx';
+import VersionPicker from '#components/form/VersionPicker.tsx';
 import TreeGridItem from '#components/styled/TreeGridItem.tsx';
 import useDebounced from '#hooks/useDebounced.ts';
 import { listInfiniteTalentTrees } from '#server/api/talentTree.actions.ts';
-import { type BuildForm, TreesFilters } from '#server/schemas.ts';
+import { TreesFilters } from '#server/schemas.ts';
 import { invoke, zodResolver } from '#utils/index.ts';
 
-import Input from '../form/Input';
-import Dialog, { closeDialog } from '../styled/Dialog';
+import { closeDialog } from '../styled/Dialog';
 import ScrollArea from '../styled/ScrollArea';
 import Spinner from '../styled/Spinner';
 import { withTrees } from './treesUrl';
@@ -22,25 +24,20 @@ import { withTrees } from './treesUrl';
 type Props = {
 	idx: number;
 	treeIds: string[];
-	trigger: ComponentProps<typeof Dialog>['trigger'];
+	classId: string;
+	rows: number;
 };
 
-const TreePickDialog = ({ idx, treeIds, trigger }: Props) => {
+const TreePickContent = ({ idx, treeIds, classId, rows }: Props) => {
 	const pathname = usePathname();
-
-	const calculatorClass = useWatch<BuildForm, 'class'>({
-		name: 'class'
+	const form = useForm({
+		defaultValues: { name: '', from: '', class: classId, rows },
+		resolver: zodResolver(TreesFilters)
 	});
-	const calculatorRows = useWatch<BuildForm, 'rows'>({ name: 'rows' });
-
-	const { register, watch } = useForm({ resolver: zodResolver(TreesFilters) });
-	const values = useDebounced(watch());
+	const values = useDebounced(form.watch());
 
 	const items = useInfiniteQuery({
-		queryKey: [
-			'talentTrees',
-			{ ...values, class: calculatorClass, rows: calculatorRows }
-		] as const,
+		queryKey: ['talentTrees', values] as const,
 		queryFn: ({ queryKey, pageParam }) =>
 			invoke(
 				listInfiniteTalentTrees({
@@ -54,35 +51,48 @@ const TreePickDialog = ({ idx, treeIds, trigger }: Props) => {
 		staleTime: Infinity
 	});
 
+	const {
+		isFetchingNextPage,
+		isFetchNextPageError,
+		hasNextPage,
+		fetchNextPage
+	} = items;
 	const bottomRef = useRef<HTMLDivElement>(null);
 	useEffect(() => {
-		if (!bottomRef.current || items.isFetchingNextPage || !items.hasNextPage)
+		if (
+			!bottomRef.current ||
+			isFetchingNextPage ||
+			isFetchNextPageError ||
+			!hasNextPage
+		)
 			return;
 		const observer = new IntersectionObserver(([o]) => {
-			if (!o?.isIntersecting) return;
-			return items.fetchNextPage();
+			if (o?.isIntersecting) void fetchNextPage();
 		});
 		observer.observe(bottomRef.current);
 		return () => observer.disconnect();
-		// oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
-	}, [items.isFetchingNextPage, items.hasNextPage, items.fetchNextPage]);
+	}, [isFetchingNextPage, isFetchNextPageError, hasNextPage, fetchNextPage]);
 
 	return (
-		<Dialog
-			trigger={trigger}
-			unstyled
-			className="haax-surface-0 w-full! max-w-[min(calc(100%-1rem),var(--container-5xl))]"
-		>
+		<FormProvider {...form}>
 			<div className="flex flex-col items-stretch gap-2 p-3 md:flex-row md:items-center">
-				<div className="flex grow items-center justify-between gap-2">
+				<div className="flex grow items-center gap-2">
 					<ListFilter size={26} />
 					<Input
-						{...register('name')}
-						placeholder="Name"
+						{...form.register('name')}
+						placeholder="Tree name"
 						className="grow md:mr-2"
 					/>
 				</div>
-				<Input {...register('from')} placeholder="From" />
+				<div className="flex items-center justify-between gap-2">
+					<Input
+						{...form.register('from')}
+						placeholder="Author"
+						className="grow md:min-w-48"
+					/>
+					<ClassPicker name="class" />
+					<VersionPicker name="rows" />
+				</div>
 			</div>
 
 			<hr />
@@ -90,6 +100,10 @@ const TreePickDialog = ({ idx, treeIds, trigger }: Props) => {
 			{items.isLoading ? (
 				<div className="flex h-135 grow items-center justify-center">
 					<Spinner className="icon-size-8" />
+				</div>
+			) : items.isError && !items.data ? (
+				<div className="flex h-135 grow items-center justify-center text-red">
+					Could not load trees. Please try again.
 				</div>
 			) : !items.data?.pages[0]?.items?.length ? (
 				<div className="flex h-135 grow items-center justify-center text-blue-gray">
@@ -116,20 +130,24 @@ const TreePickDialog = ({ idx, treeIds, trigger }: Props) => {
 							))}
 						</Fragment>
 					))}
-
+					{items.isFetchNextPageError && (
+						<p className="col-span-full text-red">Could not load more trees.</p>
+					)}
 					<div
 						ref={bottomRef}
 						className={cls(
 							'col-span-full flex h-16 items-center justify-center',
-							{ hidden: !items.hasNextPage }
+							{
+								hidden: !items.hasNextPage || items.isFetchNextPageError
+							}
 						)}
 					>
 						<Spinner className="icon-size-8" />
 					</div>
 				</ScrollArea>
 			)}
-		</Dialog>
+		</FormProvider>
 	);
 };
 
-export default TreePickDialog;
+export default TreePickContent;

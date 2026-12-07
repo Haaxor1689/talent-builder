@@ -56,10 +56,10 @@ const TalentTreePage = async ({ params, searchParams }: Props) => {
 	if (!resolved) return notFound();
 	const { collection, group } = resolved;
 
-	const tabCount = getGroupTabCount(collection.assignedTrees, group.id);
+	const groupTrees = collection.groups[group.id]?.trees ?? [];
 	const treeIds = Array.from(
-		{ length: tabCount },
-		(_, index) => collection.assignedTrees[`${group.id}:${index}`] ?? ''
+		{ length: getGroupTabCount(collection.groups, group.id) },
+		(_, index) => groupTrees[index] ?? ''
 	);
 	const trees = await Promise.all(
 		treeIds.map(id =>
@@ -67,7 +67,7 @@ const TalentTreePage = async ({ params, searchParams }: Props) => {
 		)
 	);
 	const groupIds = getCollectionGroupIds(collection.groupIds).filter(
-		id => getGroupTabCount(collection.assignedTrees, id) > 0
+		id => getGroupTabCount(collection.groups, id) > 0
 	);
 
 	return (

@@ -1,6 +1,5 @@
 'use client';
 
-import cls from 'classnames';
 import { EyeOff, LibraryBig } from 'lucide-react';
 import Link from 'next/link';
 
@@ -14,7 +13,7 @@ import SpellIcon from './SpellIcon';
 import TextButton from './TextButton';
 
 type Props = {
-	item: CollectionForm;
+	item: Omit<CollectionForm, 'groups'>;
 	href: string;
 };
 
@@ -56,27 +55,21 @@ const CollectionGridItem = ({ item, href }: Props) => {
 				<Link
 					href={href}
 					prefetch={false}
-					className="-mb-2 flex items-center gap-3 p-2 hocus:haax-highlight"
+					className="-mb-2 flex shrink items-center gap-3 p-2 hocus:haax-highlight"
 					{...props}
 				>
 					<SpellIcon icon={item.icon} showDefault />
 
 					<div className="flex shrink grow flex-col gap-1 text-inherit">
-						<div
-							className={cls(
-								'flex items-center gap-1.5',
-								item.visibility === 'private' && 'text-warm-green'
-							)}
-						>
+						<div className="flex items-center gap-1.5">
 							<p className="shrink truncate overflow-hidden text-lg whitespace-nowrap text-inherit">
 								{item.name}
 							</p>
-							{item.visibility === 'private' && <EyeOff size={14} />}
 						</div>
-						<div className="flex items-center gap-1.5">
+						<div className="flex items-center gap-1.5 text-blue-gray">
 							<UserAvatar image={item.createdBy?.image} />
 
-							<span className="shrink truncate overflow-hidden whitespace-nowrap text-blue-gray">
+							<span className="shrink truncate overflow-hidden whitespace-nowrap text-inherit">
 								{date ? (
 									<RelativeTime
 										date={date.toISOString()}
@@ -86,6 +79,16 @@ const CollectionGridItem = ({ item, href }: Props) => {
 									'Local only'
 								)}
 							</span>
+
+							{item.visibility === 'private' && (
+								<>
+									•
+									<span className="flex items-center gap-1 text-warm-green">
+										<EyeOff size={14} className="m-1 mr-0 size-4" />
+										Private
+									</span>
+								</>
+							)}
 						</div>
 					</div>
 				</Link>

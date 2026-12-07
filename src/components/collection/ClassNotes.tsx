@@ -24,19 +24,25 @@ const ClassNotes = ({ collection, groupId }: Props) => {
 	const [isPending, startTransition] = useAsyncAction();
 
 	const form = useForm({
-		defaultValues: collection,
+		defaultValues: {
+			...collection,
+			groups: {
+				...collection.groups,
+				[groupId]: collection.groups[groupId] ?? { notes: null, trees: [] }
+			}
+		},
 		resolver: zodResolver(CollectionForm)
 	});
 
-	const { field } = useController<CollectionForm, 'classNotes.0'>({
-		name: `classNotes.${groupId}` as 'classNotes.0',
+	const { field } = useController<CollectionForm, `groups.${string}.notes`>({
+		name: `groups.${groupId}.notes`,
 		control: form.control
 	});
 
 	return (
 		<FormProvider {...form}>
 			<NotesEditor
-				value={field.value}
+				value={field.value ?? ''}
 				onChange={field.onChange}
 				editable={editable}
 				editAction={stopEditing => (

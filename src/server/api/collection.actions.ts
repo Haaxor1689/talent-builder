@@ -6,7 +6,11 @@ import { z } from 'zod';
 
 import { itemWriteTags } from '#server/cacheTags.ts';
 import { db } from '#server/db/index.ts';
-import { collection, collectionTree } from '#server/db/schema.ts';
+import {
+	collection,
+	collectionGroup,
+	collectionTree
+} from '#server/db/schema.ts';
 import { serverFunction } from '#server/helpers.ts';
 import { CollectionForm, CollectionsFilters } from '#server/schemas.ts';
 import { canEdit, canView } from '#utils/auth.ts';
@@ -76,33 +80,47 @@ export const upsertCollection = serverFunction({
 		});
 
 		const now = new Date();
-		if (!current) {
-			await db
-				.insert(collection)
-				.values({
-					...input,
-					createdById: user.id,
-					createdAt: now,
-					updatedAt: now
-				})
-				.catch(uniqueSlugException);
-		} else {
-			if (!canEdit(user, current))
-				throw Errors.unauthorized({
-					message: 'You do not have permission to edit this collection'
-				});
+		const { groups, ...values } = input;
+		const groupRows = Object.entries(groups).map(([groupId, group]) => ({
+			collectionId: input.id,
+			groupId,
+			notes: group.notes?.trim() ? group.notes : null,
+			trees: group.trees
+		}));
 
-			await db
-				.update(collection)
-				.set({
-					...input,
-					createdById: current.createdById,
-					createdAt: current.createdAt,
-					updatedAt: now
-				})
-				.where(eq(collection.id, input.id))
-				.catch(uniqueSlugException);
-		}
+		if (current && !canEdit(user, current))
+			throw Errors.unauthorized({
+				message: 'You do not have permission to edit this collection'
+			});
+
+		await db
+			.transaction(async tx => {
+				if (!current) {
+					await tx.insert(collection).values({
+						...values,
+						createdById: user.id,
+						createdAt: now,
+						updatedAt: now
+					});
+				} else {
+					await tx
+						.update(collection)
+						.set({
+							...values,
+							createdById: current.createdById,
+							createdAt: current.createdAt,
+							updatedAt: now
+						})
+						.where(eq(collection.id, input.id));
+				}
+
+				await tx
+					.delete(collectionGroup)
+					.where(eq(collectionGroup.collectionId, input.id));
+				if (groupRows.length)
+					await tx.insert(collectionGroup).values(groupRows);
+			})
+			.catch(uniqueSlugException);
 
 		for (const tag of itemWriteTags(
 			'collections',
@@ -130,6 +148,9 @@ export const deleteCollection = serverFunction({
 			await tx
 				.delete(collectionTree)
 				.where(eq(collectionTree.collectionId, input.id));
+			await tx
+				.delete(collectionGroup)
+				.where(eq(collectionGroup.collectionId, input.id));
 			await tx.delete(collection).where(eq(collection.id, input.id));
 		});
 
@@ -179,12 +200,11 @@ export const removeCollectionTree = serverFunction({
 				message: 'You do not have permission to edit this collection'
 			});
 
-		// Find if the tree is assigned to any slot and remove it from there
-		const assigned = Object.entries(current.assignedTrees).find(
-			([, treeId]) => treeId === input.treeId
-		)?.[0];
-		const assignedTrees = { ...current.assignedTrees };
-		if (assigned) delete assignedTrees[assigned];
+		// Clear the tree from any tab it is assigned to
+		const groups = await db.query.collectionGroup.findMany({
+			where: { collectionId: input.collectionId }
+		});
+		const affectedGroups = groups.filter(g => g.trees.includes(input.treeId));
 
 		await db.transaction(async tx => {
 			await tx
@@ -196,9 +216,22 @@ export const removeCollectionTree = serverFunction({
 					)
 				);
 
+			for (const group of affectedGroups) {
+				const trees = group.trees.map(id => (id === input.treeId ? '' : id));
+				await tx
+					.update(collectionGroup)
+					.set({ trees })
+					.where(
+						and(
+							eq(collectionGroup.collectionId, group.collectionId),
+							eq(collectionGroup.groupId, group.groupId)
+						)
+					);
+			}
+
 			await tx
 				.update(collection)
-				.set({ assignedTrees, updatedAt: new Date() })
+				.set({ updatedAt: new Date() })
 				.where(eq(collection.id, input.collectionId));
 		});
 

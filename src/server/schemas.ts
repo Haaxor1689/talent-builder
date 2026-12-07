@@ -83,8 +83,16 @@ export const CollectionForm = z.object({
 	notes: z.string().nullable().default(null),
 	maxPoints: z.number().int().nonnegative().nullable().default(null),
 	groupIds: z.array(z.string()).default([]),
-	assignedTrees: z.record(z.string(), z.string()).default({}),
-	classNotes: z.record(z.string(), z.string()).default({}),
+	groups: z
+		.record(
+			z.string(),
+			z.object({
+				notes: z.string().nullable().default(null),
+				// Tree ids by tab index, empty string marks an unassigned tab
+				trees: z.array(z.string()).default([])
+			})
+		)
+		.default({}),
 	createdById: z.string().nullable().default(null),
 	createdBy: z
 		.object({
@@ -117,10 +125,6 @@ export const CalculatorParams = z
 			.regex(/^\d*-\d*-\d*$/)
 			.optional(),
 		points: z.string().optional(),
-		// Legacy `c` and numeric `class` masks are converted to class names
-		c: z.string().optional(),
-		class: z.string().optional(),
-		rows: z.coerce.number().optional(),
 		maxPoints: z.preprocess(
 			value => (value === '' ? null : value),
 			z.coerce.number().int().nonnegative().nullish()
@@ -136,13 +140,10 @@ export const CalculatorParams = z
 					? legacyTrees
 					: undefined;
 		const rawPoints = val.points ?? val.t;
-		const rawClass = val.class ?? val.c;
 		return {
 			// An empty string is an explicitly empty slot, `undefined` is an unspecified one
 			trees: trees && trimTrailingEmpty(trees),
 			points: rawPoints === undefined ? undefined : unpackPoints(rawPoints),
-			class: rawClass === undefined ? undefined : normalizeGroupId(rawClass),
-			rows: val.rows,
 			maxPoints: val.maxPoints
 		};
 	});

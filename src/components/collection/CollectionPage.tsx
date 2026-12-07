@@ -28,7 +28,11 @@ import { type ServerFunctionReturn } from '#server/helpers.ts';
 import { CollectionForm } from '#server/schemas.ts';
 import { canEdit } from '#utils/auth.ts';
 import { getCollectionGroupIds, styleColor } from '#utils/classes.ts';
-import { getGroupTabCount } from '#utils/collection.ts';
+import {
+	assignTree,
+	getGroupTabCount,
+	unassignTree
+} from '#utils/collection.ts';
 import { nullableInput, zodResolver } from '#utils/index.ts';
 
 import CollectionNotes from './CollectionNotes';
@@ -76,8 +80,8 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 	const maxPoints = useController({ name: 'maxPoints', control: form.control });
 	const maxPointsValue = useWatch({ name: 'maxPoints', control: form.control });
 
-	const assignedTrees = useWatch({
-		name: 'assignedTrees',
+	const groups = useWatch({
+		name: 'groups',
 		control: form.control
 	});
 
@@ -87,16 +91,12 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 	const tabCount = Math.max(
 		MIN_TABS,
 		...groupIds.map(
-			groupId => getGroupTabCount(assignedTrees, groupId) + (editable ? 1 : 0)
+			groupId => getGroupTabCount(groups, groupId) + (editable ? 1 : 0)
 		)
 	);
-	const assigned = new Map(
-		Object.entries(assignedTrees).map(([key, treeId]) => [
-			key,
-			trees.find(r => r.id === treeId)
-		])
+	const assignedIds = new Set(
+		Object.values(groups).flatMap(group => group.trees)
 	);
-	const assignedIds = new Set(Object.values(assignedTrees));
 	const unassigned = trees.filter(r => !assignedIds.has(r.id));
 
 	return (
@@ -125,6 +125,14 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 							</TextButton>
 						</div>
 					)}
+					<MaxPointsInput
+						value={maxPointsValue}
+						onChange={maxPoints.field.onChange}
+						placeholder="Default"
+						disabled={!editable}
+						inline
+						className="[&_input]:w-20 [&_input]:grow-0 [&_input]:text-center"
+					/>
 					{editable && (
 						<>
 							<SaveDialog />
@@ -133,13 +141,6 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 					)}
 				</div>
 				<hr />
-				<MaxPointsInput
-					value={maxPointsValue}
-					onChange={maxPoints.field.onChange}
-					placeholder="Default (based on rows)"
-					disabled={!editable}
-					className="w-56"
-				/>
 				<CollectionNotes editable={editable} />
 			</div>
 
@@ -161,13 +162,14 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 			</h2>
 			<ScrollArea
 				containerClassName="haax-surface-0 min-w-0"
-				contentClassName="grid gap-3 p-3 grid-cols-[max-content_repeat(var(--tabs),minmax(300px,1fr))]"
+				contentClassName="grid gap-3 p-3 items-center grid-cols-[max-content_repeat(var(--tabs),minmax(300px,1fr))]"
 				contentStyle={{ '--tabs': tabCount } as React.CSSProperties}
 			>
 				{groupIds.flatMap(classId => {
-					const classTrees = Array.from({ length: tabCount }, (_, tab) =>
-						assigned.get(`${classId}:${tab}`)
-					);
+					const classTrees = Array.from({ length: tabCount }, (_, tab) => {
+						const treeId = groups[classId]?.trees[tab];
+						return treeId ? trees.find(r => r.id === treeId) : undefined;
+					});
 					const classInfo = getGroup(classId);
 					const hasTrees = classTrees.some(Boolean);
 					const calculatorContent = classInfo && (
@@ -208,23 +210,16 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 									if (!editable || !dragging) return;
 									e.preventDefault();
 									const treeId = e.dataTransfer.getData('text/plain');
-
-									const newAssignedTrees = { ...assignedTrees };
-									const key = Object.entries(assignedTrees).find(
-										([_, id]) => id === treeId
-									)?.[0];
-									if (key) delete newAssignedTrees[key];
-
-									form.setValue('assignedTrees', {
-										...newAssignedTrees,
-										[`${classId}:${tab}`]: treeId
-									});
+									form.setValue(
+										'groups',
+										assignTree(groups, classId, tab, treeId)
+									);
 									setDragging(false);
 								}}
-								className="relative inline min-h-20 items-center"
+								className="relative flex h-full items-center"
 							>
 								{!tree ? (
-									<div className="flex h-full items-center justify-center text-center text-sm text-blue-gray">
+									<div className="w-full text-center text-sm text-blue-gray">
 										No {classInfo?.name ?? classId} tab {tab + 1} tree
 									</div>
 								) : (
@@ -233,6 +228,7 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 										href={`/trees/${tree.slug ?? tree.id}`}
 										label={`Open ${classInfo?.name ?? classId} tab ${tab + 1}`}
 										hideTooltip={!!dragging}
+										hideExtra
 										onDragStart={e => {
 											e.stopPropagation();
 											if (!editable || !tree) {
@@ -273,13 +269,8 @@ const CollectionPage = ({ defaultValues, trees }: Props) => {
 					e.preventDefault();
 					setDragging(false);
 					const treeId = e.dataTransfer.getData('text/plain');
-					const key = Object.entries(assignedTrees).find(
-						([_, id]) => id === treeId
-					)?.[0];
-					if (!key) return;
-					const newAssignedTrees = { ...assignedTrees };
-					delete newAssignedTrees[key];
-					form.setValue('assignedTrees', newAssignedTrees);
+					if (!assignedIds.has(treeId)) return;
+					form.setValue('groups', unassignTree(groups, treeId));
 				}}
 				className="haax-surface-3 grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] items-start"
 			>

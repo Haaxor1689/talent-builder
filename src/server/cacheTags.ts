@@ -11,7 +11,7 @@ type Category =
 type ContentCategory = Exclude<Category, 'users'>;
 type Item = { id: string; createdById: string | null };
 type Build = Item & { treeIds: (string | null)[] };
-type Collection = Item & { assignedTrees: Record<string, string> };
+type Collection = Item & { groups: { trees: string[] }[] };
 
 export const missingTag = (category: Category, input: string) => {
 	const prefix = `${category}:missing:`;
@@ -48,7 +48,7 @@ export const buildTags = (build: Build) => [
 
 export const collectionTags = (collection: Collection) => [
 	...itemTags('collections', collection),
-	...treeReferenceTags(Object.values(collection.assignedTrees))
+	...treeReferenceTags(collection.groups.flatMap(g => g.trees))
 ];
 
 export const itemWriteTags = (

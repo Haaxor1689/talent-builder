@@ -12,6 +12,7 @@ const now = new Date();
 type CollectionInsert = typeof DbSchema.collection.$inferInsert;
 type TalentTreeInsert = typeof DbSchema.talentTree.$inferInsert;
 type CollectionTreeInsert = typeof DbSchema.collectionTree.$inferInsert;
+type CollectionGroupInsert = typeof DbSchema.collectionGroup.$inferInsert;
 
 const versions = [
 	{
@@ -340,13 +341,14 @@ for (const { version, source } of loadedVersions) {
 }
 
 const collectionRows: CollectionInsert[] = [];
+const groupRows: CollectionGroupInsert[] = [];
 const treeRows: TalentTreeInsert[] = [];
 const joinRows: CollectionTreeInsert[] = [];
 const totalTrees: Record<string, number> = {};
 const totalTalents: Record<string, number> = {};
 
 for (const { version, source } of loadedVersions) {
-	const assignedTrees: Record<string, string> = {};
+	const groupTrees: Record<string, string[]> = {};
 	let talentCount = 0;
 	const spellDetails = spellDetailsByVersion.get(version.key);
 	const specializations = loadedVersions.find(
@@ -434,7 +436,9 @@ for (const { version, source } of loadedVersions) {
 
 			const groupId = maskToGroupId(classInfo.id);
 			const treeId = `${version.key}-${classInfo.id}-${sourceTreeId}`;
-			assignedTrees[`${groupId}:${tab}`] = treeId;
+			const trees = (groupTrees[groupId] ??= []);
+			while (trees.length < tab) trees.push('');
+			trees[tab] = treeId;
 			joinRows.push({ collectionId: version.key, treeId });
 			treeRows.push({
 				id: treeId,
@@ -453,7 +457,9 @@ for (const { version, source } of loadedVersions) {
 		}
 	}
 
-	totalTrees[version.key] = Object.keys(assignedTrees).length;
+	totalTrees[version.key] = Object.values(groupTrees)
+		.flat()
+		.filter(Boolean).length;
 	totalTalents[version.key] = talentCount;
 	collectionRows.push({
 		id: version.key,
@@ -462,12 +468,12 @@ for (const { version, source } of loadedVersions) {
 		visibility: 'public',
 		notes: null,
 		icon: `https://www.talent-builder.dev/${version.collectionIcon}`,
-		assignedTrees,
-		classNotes: {},
 		createdById: ownerId,
 		createdAt: now,
 		updatedAt: now
 	});
+	for (const [groupId, trees] of Object.entries(groupTrees))
+		groupRows.push({ collectionId: version.key, groupId, notes: null, trees });
 }
 
 for (const row of collectionRows) {
@@ -506,6 +512,7 @@ if (!args.includes('--apply')) {
 		})),
 		tables: {
 			collection: collectionRows,
+			collectionGroup: groupRows,
 			talentTree: treeRows,
 			collectionTree: joinRows
 		}
@@ -564,11 +571,17 @@ await db.transaction(async tx => {
 				visibility: sql`excluded.visibility`,
 				notes: sql`excluded.notes`,
 				icon: sql`excluded.icon`,
-				assignedTrees: sql`excluded.assignedTrees`,
-				classNotes: sql`excluded.classNotes`,
 				updatedAt: sql`excluded.updatedAt`
 			}
 		});
+	await tx.delete(schema.collectionGroup).where(
+		inArray(
+			schema.collectionGroup.collectionId,
+			collectionRows.map(row => row.id).filter((id): id is string => !!id)
+		)
+	);
+	if (groupRows.length)
+		await tx.insert(schema.collectionGroup).values(groupRows);
 	for (let offset = 0; offset < treeRows.length; offset += 20) {
 		await tx
 			.insert(schema.talentTree)

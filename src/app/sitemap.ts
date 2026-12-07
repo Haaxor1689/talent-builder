@@ -37,9 +37,9 @@ const sitemap = async () => {
 				id: true,
 				slug: true,
 				updatedAt: true,
-				createdById: true,
-				assignedTrees: true
+				createdById: true
 			},
+			with: { groups: { columns: { trees: true } } },
 			orderBy: { updatedAt: 'desc' }
 		}),
 		db.query.savedBuild.findMany({

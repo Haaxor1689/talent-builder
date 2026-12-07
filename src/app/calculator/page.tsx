@@ -33,7 +33,7 @@ export const generateMetadata = async ({
 	);
 
 	const classInfo = await invoke(
-		getTalentGroup({ slugOrId: parsed.data.class })
+		getTalentGroup({ slugOrId: trees.find(tree => tree?.groupId)?.groupId })
 	);
 	const className = classInfo ? `${classInfo.name} ` : '';
 	const treeNames = trees

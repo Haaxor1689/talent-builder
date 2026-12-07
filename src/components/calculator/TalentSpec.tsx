@@ -22,13 +22,14 @@ import ScrollArea from '../styled/ScrollArea';
 import SpellIcon from '../styled/SpellIcon';
 import TextButton from '../styled/TextButton';
 import TalentPreview from './TalentPreview';
-import TreePickDialog from './TreePickDialog';
+import { useTreePick } from './TreePick';
 import { clearTree, swapTrees, withTrees } from './treesUrl';
 
 type Props = {
 	idx: number;
 	treeIds: string[];
 	tree?: TalentForm;
+	rows: number;
 	hasTree: boolean;
 	canChangeTree?: boolean;
 };
@@ -101,8 +102,16 @@ const TreeOrderActions = ({ idx, treeIds }: Pick<Props, 'idx' | 'treeIds'>) => {
 	);
 };
 
-const TalentSpec = ({ idx, treeIds, tree, hasTree, canChangeTree }: Props) =>
-	!tree && treeIds[idx] ? (
+const TalentSpec = ({
+	idx,
+	treeIds,
+	tree,
+	rows,
+	hasTree,
+	canChangeTree
+}: Props) => {
+	const { open } = useTreePick();
+	return !tree && treeIds[idx] ? (
 		<div
 			className={cls(
 				'flex grow flex-col border-blue-gray/20 first:border-r last:border-l',
@@ -120,19 +129,13 @@ const TalentSpec = ({ idx, treeIds, tree, hasTree, canChangeTree }: Props) =>
 			</div>
 			{canChangeTree && (
 				<div className="flex justify-center gap-2 pb-3">
-					<TreePickDialog
-						idx={idx}
-						treeIds={treeIds}
-						trigger={open => (
-							<TextButton
-								icon={<Workflow />}
-								onClick={open}
-								className="text-sm text-blue-gray icon-size-4"
-							>
-								Change tree
-							</TextButton>
-						)}
-					/>
+					<TextButton
+						icon={<Workflow />}
+						onClick={() => open(idx)}
+						className="text-sm text-blue-gray icon-size-4"
+					>
+						Change tree
+					</TextButton>
 					<TreeOrderActions idx={idx} treeIds={treeIds} />
 				</div>
 			)}
@@ -144,19 +147,13 @@ const TalentSpec = ({ idx, treeIds, tree, hasTree, canChangeTree }: Props) =>
 				!hasTree && 'min-h-[50vh]'
 			)}
 		>
-			<TreePickDialog
-				idx={idx}
-				treeIds={treeIds}
-				trigger={open => (
-					<TextButton
-						onClick={open}
-						className="h-full w-full flex-col items-center justify-center p-12"
-					>
-						<p className="h1 text-7xl text-inherit">+</p>
-						<p className="h3 whitespace-nowrap text-inherit">Pick a tree</p>
-					</TextButton>
-				)}
-			/>
+			<TextButton
+				onClick={() => open(idx)}
+				className="h-full w-full flex-col items-center justify-center p-12"
+			>
+				<p className="h1 text-7xl text-inherit">+</p>
+				<p className="h3 whitespace-nowrap text-inherit">Pick a tree</p>
+			</TextButton>
 		</div>
 	) : (
 		<div className="flex grow flex-col border-blue-gray/20 first:border-r last:border-l">
@@ -185,26 +182,26 @@ const TalentSpec = ({ idx, treeIds, tree, hasTree, canChangeTree }: Props) =>
 					return !field ? (
 						<div key={i} />
 					) : (
-						<TalentPreview key={i} i={i} idx={idx} talents={tree.talents} />
+						<TalentPreview
+							key={i}
+							i={i}
+							idx={idx}
+							talents={tree.talents}
+							rows={rows}
+						/>
 					);
 				})}
 			</div>
 
 			<div className="flex justify-center gap-2">
 				{canChangeTree && (
-					<TreePickDialog
-						idx={idx}
-						treeIds={treeIds}
-						trigger={open => (
-							<TextButton
-								icon={<Workflow />}
-								onClick={open}
-								className="text-sm text-blue-gray icon-size-4"
-							>
-								Change tree
-							</TextButton>
-						)}
-					/>
+					<TextButton
+						icon={<Workflow />}
+						onClick={() => open(idx)}
+						className="text-sm text-blue-gray icon-size-4"
+					>
+						Change tree
+					</TextButton>
 				)}
 				{tree.notes && (
 					<Dialog
@@ -237,5 +234,6 @@ const TalentSpec = ({ idx, treeIds, tree, hasTree, canChangeTree }: Props) =>
 			)}
 		</div>
 	);
+};
 
 export default TalentSpec;

@@ -11,6 +11,8 @@ import {
 import { db } from '#server/db/index.ts';
 import { serverFunction } from '#server/helpers.ts';
 
+import { columns } from '.';
+
 export const getUserProfile = serverFunction({
 	input: z.object({
 		id: z.string()
@@ -30,7 +32,10 @@ export const getUserProfile = serverFunction({
 			with: {
 				trees: { orderBy: { updatedAt: 'desc' } },
 				builds: { orderBy: { updatedAt: 'desc' } },
-				collections: { orderBy: { updatedAt: 'desc' } }
+				collections: {
+					orderBy: { updatedAt: 'desc' },
+					with: { groups: columns('trees') }
+				}
 			}
 		});
 		if (!user) {

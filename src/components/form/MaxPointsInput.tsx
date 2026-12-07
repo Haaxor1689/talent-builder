@@ -8,6 +8,7 @@ type Props = {
 	placeholder: string;
 	disabled?: boolean;
 	className?: string;
+	inline?: boolean;
 };
 
 const MaxPointsInput = ({
@@ -15,10 +16,13 @@ const MaxPointsInput = ({
 	onChange,
 	placeholder,
 	disabled,
-	className
+	className,
+	inline
 }: Props) => (
 	<Input
-		label="Maximum talent points"
+		label={inline ? undefined : 'Maximum talent points'}
+		aria-label={inline ? 'Maximum talent points' : undefined}
+		after={inline ? <span>max points</span> : undefined}
 		type="number"
 		min={0}
 		step={1}

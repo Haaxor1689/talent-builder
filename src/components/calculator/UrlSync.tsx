@@ -18,8 +18,6 @@ const UrlSync = ({
 }) => {
 	// Update points in URL
 	const points = useWatch<BuildForm, 'points'>({ name: 'points' });
-	const cls = useWatch<BuildForm, 'class'>({ name: 'class' });
-	const rows = useWatch<BuildForm, 'rows'>({ name: 'rows' });
 	const maxPoints = useWatch<BuildForm, 'maxPoints'>({ name: 'maxPoints' });
 	const treesKey = treeIds.join(',');
 
@@ -46,15 +44,13 @@ const UrlSync = ({
 			params.delete('rows');
 			params.delete('maxPoints');
 
-			if (cls !== defaults.class) params.append('class', cls);
 			const t = bitPack(points);
 			if (t !== bitPack(defaults.points)) params.append('points', t);
-			if (rows !== defaults.rows) params.append('rows', rows.toString());
 			if (maxPoints !== defaults.maxPoints)
 				params.append('maxPoints', maxPoints?.toString() ?? '');
 		});
 		// oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
-	}, [points, cls, rows, maxPoints, values, treesKey]);
+	}, [points, maxPoints, values, treesKey]);
 
 	return null;
 };

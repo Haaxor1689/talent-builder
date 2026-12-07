@@ -21,9 +21,12 @@ await test('group ids accept legacy numeric values and plain ids', () => {
 	assert.equal(normalizeGroupId(undefined), '');
 });
 
-await test('calculator params convert legacy class params', () => {
-	assert.equal(CalculatorParams.parse({ c: '2' }).class, 'paladin');
-	assert.equal(CalculatorParams.parse({ class: '4' }).class, 'hunter');
-	assert.equal(CalculatorParams.parse({ class: 'priest' }).class, 'priest');
-	assert.equal(CalculatorParams.parse({}).class, undefined);
+await test('calculator params ignore obsolete class and rows filters', () => {
+	const params = CalculatorParams.parse({
+		c: '2',
+		class: '4',
+		rows: 'invalid'
+	});
+	assert.equal('class' in params, false);
+	assert.equal('rows' in params, false);
 });

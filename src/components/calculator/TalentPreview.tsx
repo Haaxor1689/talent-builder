@@ -22,16 +22,16 @@ type Props = {
 	i: number;
 	idx: number;
 	talents: TalentForm['talents'];
+	rows: number;
 };
 
-const TalentPreview = ({ i, idx, talents }: Props) => {
+const TalentPreview = ({ i, idx, talents, rows }: Props) => {
 	const isMobile = useIsMobile();
 
 	const { setValue } = useFormContext<BuildForm>();
 
 	const field = talents[i] as Talent;
 
-	const rows = useWatch<BuildForm, 'rows'>({ name: 'rows' });
 	const maxPoints = useWatch<BuildForm, 'maxPoints'>({ name: 'maxPoints' });
 	const points = useWatch<BuildForm, 'points'>({ name: 'points' });
 	const treePoints = points[idx] ?? [];

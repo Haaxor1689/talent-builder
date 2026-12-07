@@ -36,19 +36,16 @@ await test('server rendering uses the parsed initial values directly', () => {
 });
 
 await test('transformed calculator parameters retain their initial values', () => {
-	const initial = CalculatorParams.parse({ class: '1', rows: '9', t: '5-0-0' });
+	const initial = CalculatorParams.parse({ trees: 'a,b', t: '5-0-0' });
 	const Probe = () => {
 		const {
 			ready,
-			params: { class: classId, rows, points }
+			params: { trees, points }
 		} = useSearchParams(CalculatorParams, initial);
-		return <span>{`${ready}:${classId}:${rows}:${points?.[0]?.[0]}`}</span>;
+		return <span>{`${ready}:${trees?.join(',')}:${points?.[0]?.[0]}`}</span>;
 	};
 
-	assert.equal(
-		renderToStaticMarkup(<Probe />),
-		'<span>true:warrior:9:5</span>'
-	);
+	assert.equal(renderToStaticMarkup(<Probe />), '<span>true:a,b:5</span>');
 });
 
 await test('parameter names do not collide with hook metadata', () => {
