@@ -1,3 +1,14 @@
+## Validation commands (run from repo root, Bun + PowerShell)
+
+- Typecheck: `bun run typecheck`
+- Lint: `bun run lint` (single files: `bunx oxlint <paths>`); prefer autofix `bun run lint:fix` over just reporting
+- Format: prefer writing with `bun run format` (or `bunx oxfmt <paths>`) over `bun run format:check`, which only reports
+- Unused code/deps: `bun run knip`
+- Tests: `bun run test` (single: `bun test <path>`; tests are `*.test.ts(x)` next to sources)
+- Everything: `bun run check`
+- Don't run `bun run build` for validation (it runs DB migrations).
+- Git inspection: `git --no-pager status --short`, `git --no-pager diff --stat`, `git --no-pager log -n 10 --oneline`, `git --no-pager diff --check`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

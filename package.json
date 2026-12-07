@@ -9,9 +9,13 @@
   },
   "scripts": {
     "dev": "next dev",
+    "typecheck": "tsc --noEmit",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "test": "bun test",
+    "check": "bun run format && bun run lint:fix && bun run typecheck && bun run knip && bun run test",
     "knip": "cross-env SKIP_ENV_VALIDATION=1 knip",
     "build": "node scripts/migrate-on-deploy.mjs && next build",
     "start": "next start",
