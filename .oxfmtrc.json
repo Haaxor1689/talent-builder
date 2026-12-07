@@ -23,6 +23,7 @@
 		"*.tsbuildinfo",
 		"dev.sqlite*",
 		"*.log",
-		"icon-list.json"
+		"icon-list.json",
+		"drizzle/**/snapshot.json"
 	]
 }

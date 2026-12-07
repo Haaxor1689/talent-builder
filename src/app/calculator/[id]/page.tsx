@@ -2,13 +2,13 @@ import { type Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import TalentCalculator from '#components/calculator/TalentCalculator.tsx';
+import { resolveTreeIds } from '#components/calculator/treesUrl.ts';
 import { env } from '#env.js';
 import { getSavedBuild } from '#server/api/savedBuilds.ts';
 import { getTalentGroup } from '#server/api/talentGroup.ts';
 import { getTalentTree } from '#server/api/talentTree.ts';
 import { CalculatorParams } from '#server/schemas.ts';
 import { getIconPath, invoke } from '#utils/index.ts';
-import { resolveTreeIds } from '#components/calculator/treesUrl.ts';
 
 type Props = PageProps<'/calculator/[id]'>;
 
