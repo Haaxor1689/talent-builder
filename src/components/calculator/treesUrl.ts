@@ -12,11 +12,23 @@ export const withTrees = (
 	for (const key of legacyTreeParams) params.delete(key);
 
 	const list = trimTrailingEmpty(Array.from(ids, id => id ?? ''));
-	if (list.length) params.set('trees', list.join(','));
-	else params.delete('trees');
+	params.set('trees', list.join(','));
 
 	if (points) params.set('points', bitPack(points));
 	return params;
+};
+
+export const resolveTreeIds = (
+	overrides: (string | undefined)[] | undefined,
+	defaults: string[]
+) => {
+	if (overrides === undefined) return defaults;
+	if (overrides.length === 0) return [];
+
+	return Array.from(
+		{ length: Math.max(overrides.length, defaults.length) },
+		(_, i) => overrides[i] ?? defaults[i] ?? ''
+	);
 };
 
 const trimTrees = (ids: string[], points: number[][]) => {

@@ -8,6 +8,7 @@ import { getTalentGroup } from '#server/api/talentGroup.ts';
 import { getTalentTree } from '#server/api/talentTree.ts';
 import { CalculatorParams } from '#server/schemas.ts';
 import { getIconPath, invoke } from '#utils/index.ts';
+import { resolveTreeIds } from '#components/calculator/treesUrl.ts';
 
 type Props = PageProps<'/calculator/[id]'>;
 
@@ -43,11 +44,7 @@ const Page = async ({ params, searchParams }: Props) => {
 	const savedBuild = await invoke(getSavedBuild({ id }));
 	if (!savedBuild) return notFound();
 
-	const paramTrees = parsed.data.trees ?? [];
-	const treeIds = Array.from(
-		{ length: Math.max(paramTrees.length, savedBuild.treeIds.length) },
-		(_, i) => paramTrees[i] ?? savedBuild.treeIds[i] ?? ''
-	);
+	const treeIds = resolveTreeIds(parsed.data.trees, savedBuild.treeIds);
 	const trees = await Promise.all(
 		treeIds.map(slugOrId =>
 			slugOrId ? invoke(getTalentTree({ slugOrId })) : undefined
