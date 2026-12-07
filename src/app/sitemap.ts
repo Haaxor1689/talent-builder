@@ -11,6 +11,7 @@ const staticRoutes = [
 	'/',
 	'/trees',
 	'/collections',
+	'/classes',
 	'/calculator',
 	'/changelog'
 ] as const;

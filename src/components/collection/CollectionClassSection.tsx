@@ -62,19 +62,14 @@ const CollectionClassSection = ({
 	const groupIndex = activeGroupId ? groupIds.indexOf(activeGroupId) : -1;
 	return (
 		<>
-			<h2 className="-mb-3 haax-color text-center md:text-left">
-				Class trees:
-			</h2>
+			<h2 className="-mb-3 haax-color text-center md:text-left">Classes:</h2>
 			<div>
-				<ScrollArea contentClassName="flex w-max min-w-full flex-row items-center justify-evenly gap-2">
+				<ScrollArea contentClassName="flex w-max min-w-full flex-row items-stretch justify-evenly gap-2">
 					{visibleGroupIds.map(id => {
 						const group = groups[id];
 						if (!group) return null;
 						return (
-							<div
-								key={id}
-								className="haax-surface-0 flex items-center border-b-0"
-							>
+							<div key={id} className="haax-surface-0 flex border-b-0">
 								<TextButton
 									icon={
 										<SpellIcon
@@ -87,7 +82,7 @@ const CollectionClassSection = ({
 										setActiveGroupId(current => (current === id ? null : id))
 									}
 									className={cls(
-										'items-center gap-2 p-5 text-2xl md:max-w-42 md:flex-col md:gap-1 md:text-center',
+										'grow items-center gap-2 p-3 text-2xl md:max-w-42 md:flex-col md:gap-1 md:pb-1 md:text-center',
 										!group.trees.some(Boolean) && 'opacity-40 grayscale'
 									)}
 								>

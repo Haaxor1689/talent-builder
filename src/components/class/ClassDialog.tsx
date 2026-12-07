@@ -74,7 +74,7 @@ const ClassDialog = ({ group }: Props) => {
 					placeholder={formProps.getValues('id')}
 					slug={slug.field.value}
 					setSlug={value => slug.field.onChange(value)}
-					url="/trees?class="
+					url="/collections/[collection]/"
 				/>
 
 				<Controller<TalentGroupForm, 'color'>

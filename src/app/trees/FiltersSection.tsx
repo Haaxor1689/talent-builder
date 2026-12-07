@@ -1,38 +1,35 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useCallback } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 
 import ClassPicker from '#components/form/ClassPicker.tsx';
 import Input from '#components/form/Input.tsx';
 import VersionPicker from '#components/form/VersionPicker.tsx';
-import useDebounced from '#hooks/useDebounced.ts';
+import useFilterUrlSync from '#hooks/useFilterUrlSync.ts';
 import useSearchParams from '#hooks/useSearchParams.ts';
 import { TreesFilters } from '#server/schemas.ts';
 import { zodResolver } from '#utils/index.ts';
 
 const FiltersSection = () => {
-	const { params, ready, update } = useSearchParams(TreesFilters);
+	const { params, ready } = useSearchParams(TreesFilters);
 
 	const form = useForm({
-		values: params,
+		defaultValues: params,
 		resolver: zodResolver(TreesFilters)
 	});
 
-	const debounced = useDebounced(!ready ? null : form.watch(), 500);
-	useEffect(() => {
-		if (!ready || !debounced) return;
-		update(params => {
-			if (debounced.name) params.set('name', debounced.name);
-			else params.delete('name');
-			if (debounced.from) params.set('from', debounced.from);
-			else params.delete('from');
-			if (debounced.class) params.set('class', debounced.class.toString());
-			else params.delete('class');
-			if (debounced.rows) params.set('rows', debounced.rows.toString());
-			else params.delete('rows');
-		});
-	}, [debounced, ready, update]);
+	const { setValue } = form;
+	const syncForm = useCallback(
+		(values: TreesFilters) => {
+			setValue('name', values.name);
+			setValue('from', values.from);
+			setValue('class', values.class);
+			setValue('rows', values.rows);
+		},
+		[setValue]
+	);
+	useFilterUrlSync(form, ready, params, syncForm);
 
 	return (
 		<FormProvider {...form}>

@@ -16,7 +16,7 @@ import { formatDateTime } from '#utils/index.ts';
 type Props = { item: TalentGroupForm; editable?: boolean };
 
 const ClassGridItem = ({ item, editable }: Props) => {
-	const href = `/trees?class=${item.slug ?? item.id}`;
+	const href = `/trees?class=${encodeURIComponent(item.id)}`;
 	const date = item.updatedAt ?? item.createdAt;
 	return (
 		<div className="flex items-center justify-between gap-1">

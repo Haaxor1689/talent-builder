@@ -52,8 +52,8 @@ const Page = () => (
 					<TextButton
 						type="link"
 						href="/trees/new"
-						icon={<PlusCircle />}
-						className="-m-2 inline-flex icon-size-4"
+						icon={<PlusCircle className="-mt-2 translate-y-1.5" />}
+						className="-m-2 inline-flex icon-size-6"
 					>
 						creating a new tree
 					</TextButton>{' '}
@@ -61,8 +61,8 @@ const Page = () => (
 					<TextButton
 						type="link"
 						href="/trees"
-						icon={<Workflow />}
-						className="-m-2 inline-flex icon-size-4"
+						icon={<Workflow className="-mt-2 translate-y-1.5" />}
+						className="-m-2 inline-flex icon-size-6"
 					>
 						browse public trees
 					</TextButton>{' '}
@@ -71,8 +71,8 @@ const Page = () => (
 					<TextButton
 						type="link"
 						href="/calculator"
-						icon={<Calculator />}
-						className="-m-2 inline-flex icon-size-4"
+						icon={<Calculator className="-mt-2 translate-y-1.5" />}
+						className="-m-2 inline-flex icon-size-6"
 					>
 						calculator tool
 					</TextButton>{' '}
@@ -98,8 +98,8 @@ const Page = () => (
 				<TextButton
 					type="link"
 					href="/changelog"
-					icon={<ScrollText />}
-					className="-m-2 inline-flex icon-size-4"
+					icon={<ScrollText className="-mt-2 translate-y-1" />}
+					className="-m-2 inline-flex icon-size-5"
 				>
 					full changelog
 				</TextButton>{' '}

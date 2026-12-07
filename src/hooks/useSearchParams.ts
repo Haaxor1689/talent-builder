@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 
 const SEARCH_PARAMS_CHANGE_EVENT = 'allumeria:search-params-change';
@@ -61,19 +61,17 @@ function useSearchParams<T extends z.ZodType<Record<string, unknown>>>(
 		getSnapshot,
 		getServerSnapshot
 	);
-	const searchParams = new URLSearchParams(search ?? '');
 	const inputSchema = schema instanceof z.ZodPipe ? schema.in : schema;
 	if (!(inputSchema instanceof z.ZodObject))
 		throw new Error('Search parameter schema must have an object input');
-	let params: z.output<T>;
-	if (search === null && initialValues !== undefined) {
-		params = initialValues;
-	} else {
+	const params: z.output<T> = useMemo(() => {
+		if (search === null && initialValues !== undefined) return initialValues;
+		const searchParams = new URLSearchParams(search ?? '');
 		const parsedParams = schema.safeParse(
 			Object.fromEntries(searchParams.entries())
 		);
-		params = parsedParams.success ? parsedParams.data : schema.parse({});
-	}
+		return parsedParams.success ? parsedParams.data : schema.parse({});
+	}, [initialValues, schema, search]);
 
 	return {
 		params,

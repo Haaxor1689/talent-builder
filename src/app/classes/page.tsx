@@ -6,14 +6,14 @@ import PageTitle from '#components/layout/PageTitle.tsx';
 import ClassesGrid from './ClassesGrid';
 
 export const metadata: Metadata = {
-	title: 'Collection Classes',
+	title: 'Classes',
 	description: 'Browse classes available in talent collections',
-	alternates: { canonical: '/collections/classes' }
+	alternates: { canonical: '/classes' }
 };
 
 const Page = () => (
 	<>
-		<PageTitle title="Collection Classes">
+		<PageTitle title="Classes">
 			<ClassDialog />
 		</PageTitle>
 		<ClassesGrid />

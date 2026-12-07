@@ -57,12 +57,12 @@ const AddClassDialog = ({ existingIds, onAdd }: Props) => {
 		<Dialog
 			onOpenChange={setOpen}
 			trigger={show => (
-				<div className="haax-surface-0 -mb-1 flex items-center border-b-0">
+				<div className="haax-surface-0 flex border-b-0">
 					<TextButton
 						onClick={show}
-						className="h-full w-full flex-col items-center justify-center p-5"
+						className="w-full grow flex-row items-center justify-center p-3 md:flex-col md:pb-1"
 					>
-						<p className="h1 text-inherit">+</p>
+						<p className="-mt-1 mr-1 h1 text-inherit">+</p>
 						<p className="whitespace-nowrap text-inherit">Add class</p>
 					</TextButton>
 				</div>
@@ -71,18 +71,21 @@ const AddClassDialog = ({ existingIds, onAdd }: Props) => {
 		>
 			<h3 className="haax-color">Add class</h3>
 			<hr />
+			{open && <ClassChoices existingIds={existingIds} onAdd={onAdd} />}
+			<hr />
 			<p className="text-blue-gray">
-				Missing a class?{' '}
+				Want a custom class or category for your collection? You can add or
+				manage custom entries in the{' '}
 				<TextButton
 					type="link"
-					href="/collections/classes"
-					icon={<Shapes />}
-					className="-m-2 inline-block"
+					href="/classes"
+					icon={<Shapes className="-mt-1 translate-y-0.75" />}
+					className="-m-2 inline-flex icon-size-4"
 				>
-					Browse or create classes
-				</TextButton>
+					classes
+				</TextButton>{' '}
+				section.
 			</p>
-			{open && <ClassChoices existingIds={existingIds} onAdd={onAdd} />}
 		</Dialog>
 	);
 };
