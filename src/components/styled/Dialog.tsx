@@ -1,6 +1,6 @@
 import { Dialog as Base } from '@base-ui/react/dialog';
 import cls from 'classnames';
-import { useRef, useState } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 export const closeDialog = (event: Pick<Event, 'currentTarget'>) => {
 	window.dispatchEvent(
@@ -28,26 +28,32 @@ const Dialog = ({
 	onOpenChange
 }: Props) => {
 	const ref = useRef<HTMLDivElement>(null);
-	const cbRef = useRef<((e: Event) => void) | null>(null);
 
 	const [open, setOpen] = useState(defaultOpen ?? false);
 
 	const handleOpenChange = (open: boolean) => {
 		setOpen(open);
 		onOpenChange?.(open);
-		if (open) {
-			cbRef.current = (e: Event) => {
-				const sender = (e as CustomEvent).detail as HTMLElement | undefined;
-				if (!sender || !ref.current?.contains(sender)) return;
-				handleOpenChange(false);
-			};
-			window.addEventListener('dialog-close', cbRef.current);
-		} else {
-			if (cbRef.current)
-				window.removeEventListener('dialog-close', cbRef.current);
-			cbRef.current = null;
-		}
 	};
+
+	const handleDialogClose = useEffectEvent((event: Event) => {
+		const sender = (event as CustomEvent).detail as HTMLElement | undefined;
+		if (!sender || !ref.current?.contains(sender)) return;
+		handleOpenChange(false);
+	});
+
+	const closeOnHide = useEffectEvent(() => {
+		if (open) handleOpenChange(false);
+	});
+
+	useLayoutEffect(() => {
+		if (!open) return;
+		const listener = (event: Event) => handleDialogClose(event);
+		window.addEventListener('dialog-close', listener);
+		return () => window.removeEventListener('dialog-close', listener);
+	}, [open]);
+
+	useLayoutEffect(() => () => closeOnHide(), []);
 
 	return (
 		<Base.Root open={open} onOpenChange={handleOpenChange}>
