@@ -4,6 +4,7 @@ import cls from 'classnames';
 type Props = {
 	ref?: React.RefObject<HTMLDivElement | null>;
 	containerClassName?: string;
+	viewportClassName?: string;
 	contentClassName?: string;
 	contentStyle?: React.CSSProperties;
 	children: React.ReactNode;
@@ -23,6 +24,7 @@ const ScrollArea = ({
 	ref,
 	children,
 	containerClassName,
+	viewportClassName,
 	contentClassName,
 	contentStyle
 }: Props) => (
@@ -32,7 +34,7 @@ const ScrollArea = ({
 			containerClassName
 		)}
 	>
-		<Base.Viewport className="shrink grow" ref={ref}>
+		<Base.Viewport className={cls('shrink grow', viewportClassName)} ref={ref}>
 			<Base.Content className={contentClassName} style={contentStyle}>
 				{children}
 			</Base.Content>

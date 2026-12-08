@@ -4,12 +4,14 @@ import cls from 'classnames';
 import {
 	ArrowLeft,
 	ArrowRight,
+	BookOpen,
 	ExternalLink,
 	NotebookPen,
 	Workflow,
 	X
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { type BuildForm, type TalentForm } from '#server/schemas.ts';
@@ -18,6 +20,7 @@ import { getTalentSum } from '#utils/index.ts';
 import Dialog from '../styled/Dialog';
 import Md from '../styled/Md';
 import ScrollArea from '../styled/ScrollArea';
+import Spellbook from '../styled/Spellbook';
 import SpellIcon from '../styled/SpellIcon';
 import TextButton from '../styled/TextButton';
 import TalentPreview from './TalentPreview';
@@ -102,6 +105,7 @@ const TalentSpec = ({
 	canChangeTree
 }: Props) => {
 	const { open } = useTreePick();
+	const [showSpellbook, setShowSpellbook] = useState(false);
 	return !tree && treeIds[idx] ? (
 		<div
 			className={cls(
@@ -167,24 +171,45 @@ const TalentSpec = ({
 
 			<hr className="mx-0!" />
 
-			<div className="grid auto-rows-(--spell-icon-size) grid-cols-[repeat(4,max-content)] content-center justify-center gap-6 p-3 select-none">
-				{Array.from({ length: tree.rows * 4 }, (_, i) => {
-					const field = tree.talents[i];
-					return !field ? (
-						<div key={i} />
-					) : (
-						<TalentPreview
-							key={i}
-							i={i}
-							idx={idx}
-							talents={tree.talents}
-							rows={rows}
-						/>
-					);
-				})}
+			<div className="relative">
+				<div
+					className={cls(
+						'grid auto-rows-(--spell-icon-size) grid-cols-[repeat(4,max-content)] content-center justify-center gap-6 p-3 select-none',
+						showSpellbook && tree.spellbook.length > 0 && 'invisible'
+					)}
+				>
+					{Array.from({ length: tree.rows * 4 }, (_, i) => {
+						const field = tree.talents[i];
+						return !field ? (
+							<div key={i} />
+						) : (
+							<TalentPreview
+								key={i}
+								i={i}
+								idx={idx}
+								talents={tree.talents}
+								rows={rows}
+							/>
+						);
+					})}
+				</div>
+				{showSpellbook && tree.spellbook.length > 0 && (
+					<div className="absolute inset-0">
+						<Spellbook spells={tree.spellbook} rows={tree.rows} />
+					</div>
+				)}
 			</div>
 
 			<div className="flex justify-center gap-2">
+				{tree.spellbook.length > 0 && (
+					<TextButton
+						icon={showSpellbook ? <Workflow /> : <BookOpen />}
+						onClick={() => setShowSpellbook(!showSpellbook)}
+						className="text-sm text-blue-gray icon-size-4"
+					>
+						{showSpellbook ? 'Talent tree' : 'Spellbook'}
+					</TextButton>
+				)}
 				{canChangeTree && (
 					<TextButton
 						icon={<Workflow />}

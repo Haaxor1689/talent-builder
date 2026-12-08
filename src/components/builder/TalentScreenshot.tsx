@@ -9,11 +9,17 @@ import TextButton from '#components/styled/TextButton.tsx';
 import { type TalentForm } from '#server/schemas.ts';
 import { elementToPng } from '#utils/index.ts';
 
-const TalentScreenshot = ({ selected }: { selected: number }) => {
+const TalentScreenshot = ({
+	selected,
+	section = 'talents'
+}: {
+	selected: number;
+	section?: 'talents' | 'spellbook';
+}) => {
 	const ref = useRef<HTMLDivElement>(null);
 
-	const item = useWatch<TalentForm, `talents.${number}`>({
-		name: `talents.${selected}`
+	const item = useWatch<TalentForm, `${'talents' | 'spellbook'}.${number}`>({
+		name: `${section}.${selected}`
 	});
 
 	if (!item) return null;

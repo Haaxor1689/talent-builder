@@ -34,6 +34,7 @@ await test('legacy local trees load without the removed database columns', () =>
 	assert.equal(tree.name, legacyTree.name);
 	assert.equal(tree.groupId, 'warrior');
 	assert.equal(tree.visibility, null);
+	assert.deepEqual(tree.spellbook, []);
 	assert.equal(tree.createdAt?.toISOString(), legacyTree.createdAt);
 	assert.equal(tree.updatedAt?.toISOString(), legacyTree.updatedAt);
 	assert.deepEqual(Object.keys(tree.talents), ['0', '3']);
@@ -69,6 +70,7 @@ await test('edited legacy local trees survive validation and a storage round tri
 	const edited = TalentForm.parse({
 		...tree,
 		name: 'Edited legacy tree',
+		spellbook: [{ name: 'Fireball', description: 'Deals fire damage' }],
 		talents: {
 			...tree.talents,
 			'0': { ...tree.talents['0'], ranks: 4 }
@@ -78,4 +80,9 @@ await test('edited legacy local trees survive validation and a storage round tri
 	assert.deepEqual(reloaded[edited.id], edited);
 	assert.equal(reloaded[edited.id]?.talents['0']?.ranks, 4);
 	assert.equal(reloaded[edited.id]?.talents['3']?.requires, 0);
+	assert.equal(reloaded[edited.id]?.spellbook[0]?.name, 'Fireball');
+	assert.equal(
+		reloaded[edited.id]?.spellbook[0]?.description,
+		'Deals fire damage'
+	);
 });

@@ -149,6 +149,7 @@ The calculator is for build planning with existing trees. You can use it to allo
 1. **Select trees:** to allocate points into. The calculator derives its class and game version from the selected trees unless supplied by the build. Use the picker filters to find trees by name, author, class, or version.
 1. **Set maximum talent points:** in standalone calculators, optionally override the version's default. Clear the field to use the default again. This control is not shown in collection calculators.
 1. **Add more trees:** use the toolbar to add more slots. You can select from all public trees and your private trees (if signed in). You can also change the tree any time, open author's notes or clear the points with the buttons below the tree.
+1. **View spells:** use the Spellbook button on a tree that has spells. These spells are informational and do not consume points.
 
 # Point Allocation
 
@@ -253,7 +254,7 @@ const TalentCalculator = ({
 					>
 						{Array.from({ length: slotCount }, (_, i) => (
 							<TalentSpec
-								key={i}
+								key={`${i}-${treeIds[i] ?? ''}`}
 								idx={i}
 								treeIds={treeIds}
 								tree={trees[i]}

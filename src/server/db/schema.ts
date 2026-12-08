@@ -9,7 +9,7 @@ import {
 } from 'drizzle-orm/sqlite-core';
 import { nanoid } from 'nanoid';
 
-import { type Talents } from '#server/schemas.ts';
+import { type Talent, type Talents } from '#server/schemas.ts';
 
 // Auth tables
 
@@ -122,6 +122,10 @@ export const talentTree = sqliteTable(
 			.default('{}')
 			.notNull()
 			.$type<Talents>(),
+		spellbook: text('spellbook', { mode: 'json' })
+			.default('[]')
+			.notNull()
+			.$type<Talent[]>(),
 		createdById: text('createdById', { length: 255 }).notNull(),
 		createdAt: integer('createdAt', { mode: 'timestamp' }).notNull(),
 		updatedAt: integer('updatedAt', { mode: 'timestamp' }).notNull()

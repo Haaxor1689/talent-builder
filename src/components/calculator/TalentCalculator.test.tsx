@@ -111,6 +111,19 @@ await test('calculator derives class and rows from the selected trees', () => {
 	assert.match(html, /placeholder="61"/);
 });
 
+await test('calculator offers spellbook only for trees with spells', () => {
+	const html = renderCalculator({
+		trees: [
+			TalentForm.parse({
+				id: 'with-spells',
+				spellbook: [{ name: 'Fireball' }]
+			}),
+			TalentForm.parse({ id: 'without-spells' })
+		]
+	});
+	assert.equal((html.match(/>Spellbook<\/button>/g) ?? []).length, 1);
+});
+
 await test('explicit class and rows override selected trees', () => {
 	const html = renderCalculator({
 		values: { class: 'warrior', rows: 7 },

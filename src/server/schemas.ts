@@ -50,6 +50,7 @@ export const TalentForm = z.object({
 	groupId: z.preprocess(normalizeGroupId, z.string().default('')),
 	rows: z.number().min(1).max(11).default(7),
 	talents: Talents.default({}),
+	spellbook: z.array(Talent).default([]),
 	visibility: z.enum(ItemVisibility).nullable().default(null),
 	notes: z.string().nullable().default(null),
 	createdById: z.string().nullable().default(null),
