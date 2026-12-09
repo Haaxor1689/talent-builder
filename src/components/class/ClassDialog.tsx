@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { LockKeyhole, Pencil, PlusCircle, Save, X } from 'lucide-react';
+import { LockKeyhole, Pencil, PlusCircle, Save, Trash2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {
 	Controller,
@@ -20,7 +20,10 @@ import TextButton from '#components/styled/TextButton.tsx';
 import { toast } from '#components/ToastProvider.tsx';
 import useAsyncAction from '#hooks/useAsyncAction.tsx';
 import useIsSupporter from '#hooks/useIsSupporter.tsx';
-import { upsertTalentGroup } from '#server/api/talentGroup.actions.ts';
+import {
+	deleteTalentGroup,
+	upsertTalentGroup
+} from '#server/api/talentGroup.actions.ts';
 import { TalentGroupForm } from '#server/schemas.ts';
 import { invoke, zodResolver } from '#utils/index.ts';
 
@@ -106,7 +109,63 @@ const ClassDialog = ({ group }: Props) => {
 				/>
 
 				<hr />
-				<div className="-m-2 flex justify-end gap-2">
+				<div className="-m-2 flex gap-2">
+					{group && (
+						<Dialog
+							trigger={open => (
+								<TextButton
+									icon={<Trash2 />}
+									className="text-red"
+									onClick={open}
+									disabled={!isSupporter}
+								>
+									Delete
+								</TextButton>
+							)}
+						>
+							<h3 className="haax-color">Delete class?</h3>
+							<hr />
+							<p className="text-blue-gray">
+								Are you sure you want to delete{' '}
+								<span>&quot;{group.name}&quot;</span> class?
+							</p>
+							<p className="text-blue-gray">This action cannot be undone!</p>
+							<hr />
+							<div className="-m-2 flex justify-end gap-2">
+								<TextButton icon={<X />} onClick={closeDialog}>
+									Cancel
+								</TextButton>
+								<TextButton
+									icon={<Trash2 />}
+									loading={isPending}
+									className="text-red"
+									onClick={startTransition(async currentTarget => {
+										await invoke(deleteTalentGroup({ id: group.id }));
+										await Promise.all([
+											queryClient.invalidateQueries({
+												queryKey: ['talent-groups']
+											}),
+											queryClient.invalidateQueries({
+												queryKey: ['talent-group']
+											}),
+											queryClient.invalidateQueries({
+												queryKey: ['talent-group-items']
+											})
+										]);
+										toast({
+											message: 'Class deleted',
+											type: 'success'
+										});
+										closeDialog({ currentTarget: currentTarget as never });
+										router.refresh();
+									})}
+								>
+									Delete
+								</TextButton>
+							</div>
+						</Dialog>
+					)}
+					<div className="grow" />
 					<TextButton icon={<X />} onClick={closeDialog}>
 						Cancel
 					</TextButton>

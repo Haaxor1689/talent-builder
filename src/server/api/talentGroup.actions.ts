@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { itemWriteTags } from '#server/cacheTags.ts';
 import { db } from '#server/db/index.ts';
-import { talentGroup } from '#server/db/schema.ts';
+import { collectionGroup, talentGroup, talentTree } from '#server/db/schema.ts';
 import { serverFunction } from '#server/helpers.ts';
 import { ClassesFilters, TalentGroupForm } from '#server/schemas.ts';
 import { canEdit, canView } from '#utils/auth.ts';
@@ -142,6 +142,51 @@ export const upsertTalentGroup = serverFunction({
 			)
 		])
 			updateTag(tag);
+	}
+});
+
+export const deleteTalentGroup = serverFunction({
+	input: z.object({ id: z.string() }),
+	session: () => getUser('supporter').then(u => ({ id: u.id, role: u.role })),
+	query: async (input, user) => {
+		const current = await db.query.talentGroup.findFirst({
+			where: { id: input.id }
+		});
+
+		if (!canEdit(user, current))
+			throw Errors.unauthorized({
+				message: 'You do not have permission to delete this class'
+			});
+
+		const [affectedCollections, affectedTrees] = await Promise.all([
+			db.query.collectionGroup.findMany({
+				where: { groupId: input.id },
+				...columns('collectionId')
+			}),
+			db.query.talentTree.findMany({
+				where: { groupId: input.id },
+				...columns('id')
+			})
+		]);
+
+		await db.transaction(async tx => {
+			await tx
+				.update(talentTree)
+				.set({ groupId: '', updatedAt: new Date() })
+				.where(eq(talentTree.groupId, input.id));
+			await tx
+				.delete(collectionGroup)
+				.where(eq(collectionGroup.groupId, input.id));
+			await tx.delete(talentGroup).where(eq(talentGroup.id, input.id));
+		});
+
+		updateTag('talentGroups');
+		updateTag(`talentGroups:id:${input.id}`);
+		updateTag('talentTrees');
+		for (const tree of affectedTrees) updateTag(`talentTrees:id:${tree.id}`);
+		updateTag('collections');
+		for (const collection of affectedCollections)
+			updateTag(`collections:id:${collection.collectionId}`);
 	}
 });
 
