@@ -90,6 +90,10 @@ Notes:
 - bun format: Format code with oxfmt
 - bun knip: Find unused files, exports, and dependencies
 
+The build runs database migrations locally and on Vercel production and `dev`
+branch deployments. Other Vercel previews skip migrations. Configure the `dev`
+deployment's database credentials for the database it should migrate.
+
 ## Project Layout
 
 - src/app: App Router routes, API handlers, and page-level loading/error boundaries

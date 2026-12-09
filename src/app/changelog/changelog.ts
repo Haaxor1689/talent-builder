@@ -2,6 +2,16 @@ import dedent from 'dedent';
 
 const changelog = [
 	dedent`
+		# December 09, 2026
+
+		- **More flexible calculators and collections** Calculators and collections now support any number of talent trees, with controls to add, reorder, replace, or remove tree slots. Saved builds use the new tree format while older links and builds remain supported.
+		- **Configurable talent classes** Talent groups now support custom names, icons, colors, visibility, and point limits. The new /classes page provides searchable and infinite class browsing, class creation and editing, and links to filtered talent trees.
+		- **Expanded collection organization** Collections can now organize classes into persistent groups, use class tabs in calculators, and assign custom class information through an improved class picker and editor.
+		- **Tree spellbooks** Talents marked with spells now expose a spellbook view in calculators and tree tools, making informational spells easier to browse.
+		- **Smoother navigation and browsing** Dialogs and tooltips now reset correctly between pages, filter searches are synchronized more reliably with URLs, and talent browsing has received layout and filtering improvements.
+		- **Platform and data upgrades** The app has upgraded to Next.js 16.5 and newer Better Auth and Drizzle dependencies, with a new migration workflow for database and saved-build updates.
+`,
+	dedent`
 		# October 18, 2026
 
 		- **Automatic Ko-fi supporter access** Ko-fi donations now automatically grant supporter access to linked Discord accounts, including donations made before the account is linked.
