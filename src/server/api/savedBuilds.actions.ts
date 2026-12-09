@@ -5,10 +5,10 @@ import { omit } from 'es-toolkit';
 import { updateTag } from 'next/cache';
 import { z } from 'zod';
 
-import { bitPack } from '#components/calculator/utils.ts';
+import { bitPack, unpackPoints } from '#components/calculator/utils.ts';
 import { itemWriteTags } from '#server/cacheTags.ts';
 import { db } from '#server/db/index.ts';
-import { savedBuilds } from '#server/db/schema.ts';
+import { savedBuild } from '#server/db/schema.ts';
 import { serverFunction } from '#server/helpers.ts';
 import { BuildForm } from '#server/schemas.ts';
 import { canEdit } from '#utils/auth.ts';
@@ -17,22 +17,18 @@ import { Errors } from '#utils/errors.ts';
 import { createdBy, getUser, uniqueSlugException } from './index';
 
 export const upsertSavedBuild = serverFunction({
-	input: BuildForm.extend({
-		tree0Id: z.string(),
-		tree1Id: z.string(),
-		tree2Id: z.string()
-	}),
+	input: BuildForm.extend({ treeIds: z.array(z.string()).min(1) }),
 	session: () => getUser('user').then(u => ({ id: u.id, role: u.role })),
 	query: async (input, user) => {
 		const { points, ...restInput } = input;
 
-		const entry = await db.query.savedBuilds.findFirst({
+		const entry = await db.query.savedBuild.findFirst({
 			where: { id: restInput.id }
 		});
 
 		if (!entry) {
 			await db
-				.insert(savedBuilds)
+				.insert(savedBuild)
 				.values({
 					...restInput,
 					talents: bitPack(points),
@@ -48,13 +44,13 @@ export const upsertSavedBuild = serverFunction({
 				});
 
 			await db
-				.update(savedBuilds)
+				.update(savedBuild)
 				.set({
 					...omit(restInput, ['createdBy', 'createdById', 'createdAt']),
 					talents: bitPack(points),
 					updatedAt: new Date()
 				})
-				.where(eq(savedBuilds.id, restInput.id))
+				.where(eq(savedBuild.id, restInput.id))
 				.catch(uniqueSlugException);
 		}
 
@@ -65,18 +61,14 @@ export const upsertSavedBuild = serverFunction({
 		))
 			updateTag(tag);
 
-		const build = await db.query.savedBuilds.findFirst({
+		const build = await db.query.savedBuild.findFirst({
 			where: { id: restInput.id },
 			with: createdBy
 		});
+		if (!build)
+			throw Errors.generic({ message: 'Saved build could not be retrieved' });
 
-		return {
-			...build,
-			points: build?.talents
-				.split('-')
-				// oxlint-disable-next-line typescript/no-misused-spread
-				.map(p => [...p].map(v => Number(v))) as [number[], number[], number[]]
-		};
+		return { ...build, points: unpackPoints(build.talents) };
 	}
 });
 
@@ -84,7 +76,7 @@ export const deleteSavedBuild = serverFunction({
 	input: z.object({ id: z.string() }),
 	session: () => getUser('user').then(u => ({ id: u.id, role: u.role })),
 	query: async (input, user) => {
-		const entry = await db.query.savedBuilds.findFirst({
+		const entry = await db.query.savedBuild.findFirst({
 			where: { id: input.id }
 		});
 
@@ -93,7 +85,7 @@ export const deleteSavedBuild = serverFunction({
 				message: 'You do not have permission to delete this build'
 			});
 
-		await db.delete(savedBuilds).where(eq(savedBuilds.id, input.id));
+		await db.delete(savedBuild).where(eq(savedBuild.id, input.id));
 		updateTag(`savedBuilds:id:${input.id}`);
 	}
 });

@@ -1,12 +1,13 @@
 import Markdown from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
+import rehypeSanitize from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
 
 import TextButton from './TextButton';
 
 const Md = ({ text }: { text: string }) => (
 	<Markdown
-		rehypePlugins={[rehypeRaw]}
+		rehypePlugins={[rehypeRaw, rehypeSanitize]}
 		remarkPlugins={[remarkGfm]}
 		components={{
 			p: props =>

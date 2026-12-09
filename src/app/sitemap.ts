@@ -11,6 +11,7 @@ const staticRoutes = [
 	'/',
 	'/trees',
 	'/collections',
+	'/classes',
 	'/calculator',
 	'/changelog'
 ] as const;
@@ -19,7 +20,7 @@ const sitemap = async () => {
 	const baseUrl = new URL(env.DEPLOY_URL);
 
 	const [trees, collections, builds] = await Promise.all([
-		db.query.talentTrees.findMany({
+		db.query.talentTree.findMany({
 			where: { visibility: 'public' },
 			columns: {
 				id: true,
@@ -31,18 +32,18 @@ const sitemap = async () => {
 			},
 			orderBy: { updatedAt: 'desc' }
 		}),
-		db.query.collections.findMany({
+		db.query.collection.findMany({
 			where: { visibility: 'public' },
 			columns: {
 				id: true,
 				slug: true,
 				updatedAt: true,
-				createdById: true,
-				assignedTrees: true
+				createdById: true
 			},
+			with: { groups: { columns: { trees: true } } },
 			orderBy: { updatedAt: 'desc' }
 		}),
-		db.query.savedBuilds.findMany({
+		db.query.savedBuild.findMany({
 			columns: {
 				id: true,
 				slug: true,

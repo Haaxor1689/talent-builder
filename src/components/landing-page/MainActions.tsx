@@ -1,5 +1,11 @@
 import classNames from 'classnames';
-import { Calculator, CloudOff, PlusCircle, Workflow } from 'lucide-react';
+import {
+	Calculator,
+	CloudOff,
+	LibraryBig,
+	PlusCircle,
+	Workflow
+} from 'lucide-react';
 
 import TextButton from '#components/styled/TextButton.tsx';
 
@@ -14,6 +20,11 @@ const actions = [
 		title: 'Browse public trees',
 		icon: <Workflow />,
 		href: '/trees'
+	},
+	{
+		title: 'Browse collections',
+		icon: <LibraryBig />,
+		href: '/collections'
 	},
 	{
 		title: 'Create a build',

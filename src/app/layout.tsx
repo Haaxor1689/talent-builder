@@ -46,7 +46,7 @@ export const metadata: Metadata = {
 	metadataBase: new URL(env.DEPLOY_URL)
 };
 
-const RootLayout = async ({ children }: LayoutProps<'/'>) => (
+const RootLayout = ({ children }: LayoutProps<'/'>) => (
 	<html lang="en">
 		<head>
 			{process.env.NODE_ENV === 'production' ? (

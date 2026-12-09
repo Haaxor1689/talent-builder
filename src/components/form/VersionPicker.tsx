@@ -58,9 +58,9 @@ const VersionPicker = <T extends string>({
 
 			<hr />
 
-			{GameVersions.map((version, idx) => (
+			{GameVersions.map(version => (
 				<TextButton
-					key={idx}
+					key={version.name}
 					icon={<GameVersionLogo rows={version?.rows} />}
 					active={field.value === version.rows}
 					onClick={e => {

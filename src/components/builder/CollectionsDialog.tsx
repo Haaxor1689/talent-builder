@@ -49,9 +49,9 @@ const CollectionsDialog = () => {
 					onClick={() => {
 						open();
 						if (!relations.data && !relations.isFetching)
-							return relations.refetch();
+							void relations.refetch();
 						if (isSupporter && !editable.data && !editable.isFetching)
-							return editable.refetch();
+							void editable.refetch();
 					}}
 				/>
 			)}
@@ -109,9 +109,13 @@ const CollectionsDialog = () => {
 					))}
 				</ScrollArea>
 			)}
+
 			<hr />
+
 			<h4 className="haax-color">Add to collection</h4>
+
 			<hr />
+
 			{supportCta}
 			{isSupporter &&
 				(editable.isLoading || editable.isFetching ? (

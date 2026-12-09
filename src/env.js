@@ -8,15 +8,17 @@ export const env = createEnv({
 	 */
 	server: {
 		DATABASE_URL: z.url(),
-		DATABASE_AUTH_TOKEN: z.string(),
+		DATABASE_AUTH_TOKEN: process.env.DATABASE_URL?.startsWith('file:')
+			? z.string()
+			: z.string().min(1),
 		NODE_ENV: z
 			.enum(['development', 'test', 'production'])
 			.default('development'),
-		BETTER_AUTH_SECRET: z.string(),
-		AUTH_DISCORD_ID: z.string(),
-		AUTH_DISCORD_SECRET: z.string(),
-		DISCORD_BOT_TOKEN: z.string(),
-		KOFI_VERIFICATION_TOKEN: z.string(),
+		BETTER_AUTH_SECRET: z.string().min(1),
+		AUTH_DISCORD_ID: z.string().min(1),
+		AUTH_DISCORD_SECRET: z.string().min(1),
+		DISCORD_BOT_TOKEN: z.string().min(1),
+		KOFI_VERIFICATION_TOKEN: z.string().min(1),
 		DEPLOY_URL: z.url()
 	},
 
@@ -36,7 +38,7 @@ export const env = createEnv({
 	runtimeEnv: {
 		DATABASE_URL: process.env.DATABASE_URL,
 		DATABASE_AUTH_TOKEN: process.env.DATABASE_AUTH_TOKEN,
-		NODE_ENV: process.env.NODE_ENV,
+		NODE_ENV: process.env.NODE_ENV || undefined,
 		BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
 		AUTH_DISCORD_ID: process.env.AUTH_DISCORD_ID,
 		AUTH_DISCORD_SECRET: process.env.AUTH_DISCORD_SECRET,
@@ -49,9 +51,5 @@ export const env = createEnv({
 	 * useful for Docker builds.
 	 */
 	skipValidation: !!process.env.SKIP_ENV_VALIDATION,
-	/**
-	 * Makes it so that empty strings are treated as undefined. `SOME_VAR: z.string()` and
-	 * `SOME_VAR=''` will throw an error.
-	 */
-	emptyStringAsUndefined: true
+	emptyStringAsUndefined: false
 });

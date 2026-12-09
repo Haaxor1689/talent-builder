@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from 'next/cache';
 import { z } from 'zod';
 
+import { unpackPoints } from '#components/calculator/utils.ts';
 import { buildTags, missingTag, tagDependencies } from '#server/cacheTags.ts';
 import { db } from '#server/db/index.ts';
 import { serverFunction } from '#server/helpers.ts';
@@ -13,7 +14,7 @@ export const getSavedBuild = serverFunction({
 		'use cache';
 		cacheLife('weeks');
 
-		const r = await db.query.savedBuilds.findFirst({
+		const r = await db.query.savedBuild.findFirst({
 			where: slugOrId(input.id),
 			with: createdBy
 		});
@@ -24,14 +25,6 @@ export const getSavedBuild = serverFunction({
 		}
 		tagDependencies(buildTags(r));
 
-		return {
-			...r,
-			// oxlint-disable-next-line typescript/no-misused-spread
-			points: r.talents.split('-').map(p => [...p].map(v => Number(v))) as [
-				number[],
-				number[],
-				number[]
-			]
-		};
+		return { ...r, points: unpackPoints(r.talents) };
 	}
 });

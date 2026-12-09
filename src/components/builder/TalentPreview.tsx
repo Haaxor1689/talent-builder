@@ -131,13 +131,6 @@ const TalentPreview = ({ i, selected, setSelected, editable }: Props) => {
 							setSelected(selected === i ? -1 : i);
 						}
 					}}
-					onKeyDown={e => {
-						if (!editable || e.key !== 'Delete') return;
-						setValue(`talents.${selected}`, undefined, {
-							shouldDirty: true,
-							shouldTouch: true
-						});
-					}}
 					icon={field?.icon}
 					showDefault={selected === i || !!field}
 					ranks={field?.ranks}

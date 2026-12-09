@@ -3,21 +3,26 @@
 import { Workflow } from 'lucide-react';
 import Link from 'next/link';
 
+import RelativeTime from '#components/styled/RelativeTime.tsx';
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
-import { type savedBuilds, type user } from '#server/db/schema.ts';
-import { getLastUpdatedString, maskToClass } from '#utils/index.ts';
+import useTalentGroups from '#hooks/useTalentGroups.tsx';
+import { type savedBuild, type user } from '#server/db/schema.ts';
+import { styleColor } from '#utils/classes.ts';
+import { formatDateTime } from '#utils/index.ts';
 
 import SpellIcon from '../styled/SpellIcon';
 import TextButton from '../styled/TextButton';
 import Tooltip from '../styled/Tooltip';
 
-type Props = typeof savedBuilds.$inferSelect & {
+type Props = typeof savedBuild.$inferSelect & {
 	href: string;
 	createdBy: Pick<typeof user.$inferSelect, 'image' | 'name' | 'role'>;
 };
 
 const BuildGridItem = (item: Props) => {
-	const classInfo = maskToClass(item.class);
+	const { getGroup } = useTalentGroups();
+	const classInfo = getGroup(item.class);
+	const date = (item.updatedAt ?? item.createdAt).toISOString();
 	return (
 		<Tooltip
 			tooltip={() => (
@@ -27,12 +32,7 @@ const BuildGridItem = (item: Props) => {
 						{classInfo?.name}
 					</h4>
 					<p className="whitespace-nowrap text-blue-gray">
-						Last updated:{' '}
-						<span>
-							{new Date(item.updatedAt ?? item.createdAt).toLocaleString(
-								'en-US'
-							)}
-						</span>
+						Last updated: <span>{formatDateTime(date)}</span>
 					</p>
 					<div className="flex items-center gap-1.5 text-blue-gray">
 						Author: <UserAvatar image={item.createdBy.image} />{' '}
@@ -59,14 +59,14 @@ const BuildGridItem = (item: Props) => {
 					<div className="flex flex-col gap-1 text-inherit">
 						<p
 							className="truncate text-lg text-inherit"
-							style={{ color: classInfo?.color }}
+							style={styleColor(classInfo?.color)}
 						>
 							{item.name ? `${item.name} ` : ''}
 							{classInfo?.name}
 						</p>
 						<div className="flex items-center gap-1.5 truncate text-blue-gray">
 							<UserAvatar image={item.createdBy.image} />
-							{getLastUpdatedString(item.updatedAt ?? item.createdAt)}
+							<RelativeTime date={date} className="text-inherit" />
 						</div>
 					</div>
 				</Link>

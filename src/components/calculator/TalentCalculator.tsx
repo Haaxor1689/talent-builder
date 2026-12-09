@@ -1,34 +1,59 @@
 'use client';
 
 import dedent from 'dedent';
-import { BookOpenText } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
-import { type ReactNode, useMemo } from 'react';
-import { FormProvider, useForm, useWatch } from 'react-hook-form';
+import { BookOpenText, Plus } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+	FormProvider,
+	useController,
+	useForm,
+	useWatch
+} from 'react-hook-form';
 
-import VersionPicker from '#components/form/VersionPicker.tsx';
+import MaxPointsInput from '#components/form/MaxPointsInput.tsx';
 import CollapsibleSection from '#components/styled/CollapsibleSection.tsx';
+import {
+	GameVersionLogo,
+	GameVersions
+} from '#components/styled/GameVersion.tsx';
 import Md from '#components/styled/Md.tsx';
+import useSearchParams from '#hooks/useSearchParams.ts';
+import useTalentGroups from '#hooks/useTalentGroups.tsx';
 import {
 	BuildForm,
 	CalculatorParams,
 	type TalentForm
 } from '#server/schemas.ts';
+import { styleColor } from '#utils/classes.ts';
 import { zodResolver } from '#utils/index.ts';
+import {
+	defaultMaxPoints,
+	remainingTalentPoints
+} from '#utils/talentPoints.ts';
 
-import ClassPicker from '../form/ClassPicker';
 import ScrollArea from '../styled/ScrollArea';
+import SpellIcon from '../styled/SpellIcon';
+import TextButton from '../styled/TextButton';
 import Actions from './Actions';
 import ClassCalculatorsLinks from './ClassCalculatorsLinks';
 import TalentSpec from './TalentSpec';
+import TreePickProvider, { useTreePick } from './TreePick';
 import UrlSync from './UrlSync';
 
-const PointsSpent = () => {
+const PointsSpent = ({
+	slotCount,
+	rows
+}: {
+	slotCount: number;
+	rows: number;
+}) => {
 	const points = useWatch<BuildForm, 'points'>({ name: 'points' });
-	const rows = useWatch<BuildForm, 'rows'>({ name: 'rows' });
-	const sums = points.map(p => p.reduce((acc, curr) => acc + curr, 0));
+	const maxPoints = useWatch<BuildForm, 'maxPoints'>({ name: 'maxPoints' });
+	const sums = Array.from({ length: slotCount }, (_, i) =>
+		(points[i] ?? []).reduce((acc, curr) => acc + curr, 0)
+	);
 	const reqLvl = sums.reduce((acc, curr) => acc + curr, 0);
-	const pointsLeft = rows * 5 + 16 - reqLvl;
+	const pointsLeft = remainingTalentPoints(rows, maxPoints, reqLvl);
 	return (
 		<>
 			<span className="grow h3">{sums.join(' / ')}</span>
@@ -48,23 +73,83 @@ const PointsSpent = () => {
 	);
 };
 
-type Props = {
-	urlBase?: string;
-	classIds?: readonly number[];
-	values?: Partial<BuildForm>;
-	trees: [TalentForm?, TalentForm?, TalentForm?];
-	isNew?: boolean;
-	footer?: ReactNode;
+const MaxPoints = ({ rows }: { rows: number }) => {
+	const maxPoints = useWatch<BuildForm, 'maxPoints'>({ name: 'maxPoints' });
+	const { field } = useController<BuildForm, 'maxPoints'>({
+		name: 'maxPoints'
+	});
+	return (
+		<MaxPointsInput
+			value={maxPoints}
+			onChange={field.onChange}
+			placeholder={defaultMaxPoints(rows).toString()}
+			inline
+			className="[&_input]:w-16 [&_input]:grow-0 [&_input]:text-center"
+		/>
+	);
+};
+
+const AddTree = ({ idx }: { idx: number }) => {
+	const { open } = useTreePick();
+	return (
+		<TextButton icon={<Plus />} onClick={() => open(idx)}>
+			Add more trees
+		</TextButton>
+	);
+};
+
+const CalculatorClass = ({ classId }: { classId: string }) => {
+	const { getGroup } = useTalentGroups();
+	const group = getGroup(classId);
+	return (
+		<div
+			className="flex items-center gap-2 h2 text-blue-gray"
+			style={styleColor(group?.color)}
+		>
+			<SpellIcon icon={group?.icon} showDefault className="size-12" />
+			{group?.name ?? 'Any class'}
+		</div>
+	);
+};
+
+const CalculatorVersion = ({ rows }: { rows: number }) => {
+	const version = GameVersions.find(v => v.rows === rows) ?? GameVersions[0];
+	return (
+		<span className="flex items-center gap-1">
+			<GameVersionLogo rows={rows} /> {version.name}
+		</span>
+	);
+};
+
+const MIN_SLOTS = 3;
+
+const getDefaultValues = (
+	search: CalculatorParams,
+	values: Partial<BuildForm> | undefined,
+	slotCount: number
+) => {
+	const result = BuildForm.safeParse({
+		...values,
+		points: search.points ?? values?.points,
+		maxPoints:
+			search.maxPoints === undefined ? values?.maxPoints : search.maxPoints
+	});
+	const parsed = result.success ? result.data : BuildForm.parse({});
+	return {
+		...parsed,
+		points: Array.from({ length: slotCount }, (_, i) => parsed.points[i] ?? [])
+	};
 };
 
 const calculatorInstructionsText = dedent`
 # Calculator Basics
 
-The calculator is for build planning with existing trees. You can use it to allocate points across up to three trees, compare different distributions, and save your builds for later reference or sharing.
+The calculator is for build planning with existing trees. You can use it to allocate points across multiple trees, compare different distributions, and save your builds for later reference or sharing.
 
-1. **Pick a class:** in top left. This is purely for display and searching purposes and does not affect calculations.
-1. **Pick a game version:** in top right. This determines how many points you can spend and it also filters out the available trees to only those that are compatible with the selected version.
-1. **Select three trees:** to allocate points into. You can select from all public trees and your private trees (if signed in). You can also change the tree any time, open author's notes or clear the points with the buttons below the tree.
+1. **Select trees:** to allocate points into. The calculator derives its class and game version from the selected trees unless supplied by the build. Use the picker filters to find trees by name, author, class, or version.
+1. **Set maximum talent points:** in standalone calculators, optionally override the version's default. Clear the field to use the default again. This control is not shown in collection calculators.
+1. **Add more trees:** use the toolbar to add more slots. You can select from all public trees and your private trees (if signed in). You can also change the tree any time, open author's notes or clear the points with the buttons below the tree.
+1. **View spells:** use the Spellbook button on a tree that has spells. These spells are informational and do not consume points.
 
 # Point Allocation
 
@@ -79,92 +164,126 @@ As you make changes, the calculator will automatically update the URL to reflect
 Signed in users can also save build templates. All saved builds are public and can be found in your profile. You can also clone and modify existing builds from other users.
 `;
 
+type Props = {
+	urlBase?: string;
+	groupIds?: readonly string[];
+	values?: Partial<BuildForm>;
+	treeIds: string[];
+	trees: (TalentForm | undefined)[];
+	isNew?: boolean;
+	footer?: ReactNode;
+	initialSearch: CalculatorParams;
+};
+
 const TalentCalculator = ({
 	urlBase,
-	classIds,
+	groupIds,
+	treeIds,
 	trees,
 	isNew,
 	values,
-	footer
+	footer,
+	initialSearch
 }: Props) => {
-	const searchParams = useSearchParams();
-	const defaultValues = useMemo(() => {
-		const search = CalculatorParams.safeParse(
-			Object.fromEntries(searchParams.entries())
-		);
-		const data = search.success ? search.data : CalculatorParams.parse({});
-		const p = BuildForm.safeParse({
-			...values,
-			class: data.class ?? values?.class,
-			points: data.points ?? values?.points,
-			rows: data.rows ?? values?.rows
-		});
-		return p.success ? p.data : BuildForm.parse({});
-	}, [values, searchParams]);
+	const { params } = useSearchParams(CalculatorParams, initialSearch);
+	const slotCount = Math.max(MIN_SLOTS, treeIds.length);
+	const defaultValues = getDefaultValues(params, values, slotCount);
+	const [initialDefaultValues] = useState(() =>
+		getDefaultValues(initialSearch, values, slotCount)
+	);
+	const classId =
+		[values?.class, ...trees.map(tree => tree?.groupId)].find(Boolean) ?? '';
+	const rows =
+		values?.rows ?? trees.find(tree => tree)?.rows ?? defaultValues.rows;
 
 	const formProps = useForm({
-		defaultValues,
+		defaultValues: initialDefaultValues,
 		resolver: zodResolver(BuildForm)
 	});
 
+	// Re-sync points when the tree list changes (e.g. a tree was removed or moved)
+	const treesKey = treeIds.join(',');
+	const prevTreesKey = useRef(treesKey);
+	useEffect(() => {
+		if (prevTreesKey.current === treesKey) return;
+		prevTreesKey.current = treesKey;
+		formProps.reset({ ...formProps.getValues(), points: defaultValues.points });
+		// oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
+	}, [treesKey]);
+
 	return (
 		<FormProvider {...formProps}>
-			<UrlSync values={values} />
-			{urlBase && (
-				<ClassCalculatorsLinks urlBase={urlBase} classIds={classIds} />
-			)}
-			<form className="haax-surface-3">
-				<div className="flex grow flex-wrap items-center gap-3">
-					<ClassPicker
-						name="class"
-						title={defaultValues.name}
-						large
-						disabled={values?.class !== undefined}
-					/>
-					<PointsSpent />
-					<VersionPicker
-						name="rows"
-						disabled={values?.rows !== undefined}
-						required
-					/>
-				</div>
-
-				<hr />
-
-				<ScrollArea
-					containerClassName="-m-3"
-					contentClassName="grid grid-cols-[repeat(3,minmax(min-content,1fr))]"
-				>
-					{([0, 1, 2] as const).map(i => (
-						<TalentSpec
-							key={i}
-							idx={i}
-							tree={trees[i]}
-							canChangeTree={!urlBase}
-						/>
-					))}
-				</ScrollArea>
-
-				<Actions trees={trees} isNew={isNew} />
-
-				{footer && (
-					<>
-						<hr />
-						{footer}
-					</>
+			<TreePickProvider treeIds={treeIds} classId={classId} rows={rows}>
+				<UrlSync values={values} treeIds={treeIds} />
+				{urlBase && groupIds && (
+					<ClassCalculatorsLinks urlBase={urlBase} groupIds={groupIds} />
 				)}
-			</form>
+				<form className="haax-surface-3">
+					<div className="flex flex-wrap items-center justify-end gap-2">
+						{!urlBase && <MaxPoints rows={rows} />}
+						{!urlBase && treeIds.length >= MIN_SLOTS && (
+							<AddTree idx={treeIds.length} />
+						)}
+						<div className="flex items-center justify-end">
+							<Actions
+								treeIds={treeIds}
+								trees={trees}
+								isNew={isNew}
+								isCollection={!!urlBase}
+								classId={classId}
+							/>
+						</div>
+					</div>
 
-			<CollapsibleSection
-				title={
-					<>
-						<BookOpenText /> Instructions
-					</>
-				}
-				storageKey="talent-calculator"
-			>
-				<Md text={calculatorInstructionsText} />
-			</CollapsibleSection>
+					<hr />
+
+					<div className="flex grow flex-wrap items-center gap-3">
+						<CalculatorClass classId={classId} />
+						<PointsSpent slotCount={slotCount} rows={rows} />
+						<CalculatorVersion rows={rows} />
+					</div>
+
+					<hr />
+
+					<ScrollArea
+						containerClassName="-m-3"
+						contentClassName="grid"
+						contentStyle={{
+							gridTemplateColumns: `repeat(${slotCount},minmax(min-content,1fr))`
+						}}
+					>
+						{Array.from({ length: slotCount }, (_, i) => (
+							<TalentSpec
+								key={`${i}-${treeIds[i] ?? ''}`}
+								idx={i}
+								treeIds={treeIds}
+								tree={trees[i]}
+								rows={rows}
+								hasTree={trees.some(Boolean)}
+								canChangeTree={!urlBase}
+							/>
+						))}
+					</ScrollArea>
+
+					{footer && (
+						<>
+							<hr />
+							{footer}
+						</>
+					)}
+				</form>
+
+				<CollapsibleSection
+					title={
+						<>
+							<BookOpenText /> Instructions
+						</>
+					}
+					storageKey="talent-calculator"
+				>
+					<Md text={calculatorInstructionsText} />
+				</CollapsibleSection>
+			</TreePickProvider>
 		</FormProvider>
 	);
 };

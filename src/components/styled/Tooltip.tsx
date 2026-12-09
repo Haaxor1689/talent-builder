@@ -1,7 +1,7 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import useIsMobile from '#hooks/useIsMobile.tsx';
@@ -141,12 +141,17 @@ const DesktopTooltip = ({ children, tooltip, hidden }: Props) => {
 		rafRef.current = window.requestAnimationFrame(updatePosition);
 	};
 
-	useEffect(
+	useLayoutEffect(
 		() => () => {
 			if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+			rafRef.current = null;
+			pointerRef.current = null;
+			containerRef.current = null;
+			tooltipRef.current?.classList.add('invisible');
 			isVisibleRef.current = false;
 			lastPositionRef.current = null;
 			tooltipSizeRef.current = { width: 0, height: 0 };
+			setHasPortal(false);
 		},
 		[]
 	);

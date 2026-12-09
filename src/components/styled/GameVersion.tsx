@@ -1,3 +1,5 @@
+import cls from 'classnames';
+
 export const GameVersions = [
 	{ name: 'Custom', rows: -1, img: '/logo_custom.webp' },
 	{ name: '1.12.1', rows: 7, img: '/logo_vanilla.webp' },
@@ -5,9 +7,18 @@ export const GameVersions = [
 	{ name: '3.3.5', rows: 11, img: '/logo_wotlk.webp' }
 ] as const;
 
-export const GameVersionLogo = ({ rows }: { rows?: number }) => {
+type Props = {
+	rows?: number;
+	className?: string;
+};
+
+export const GameVersionLogo = ({ rows, className }: Props) => {
 	const version = GameVersions.find(v => v.rows === rows) ?? GameVersions[0];
 	return (
-		<img src={version.img} alt={version.name} className="w-8 object-contain" />
+		<img
+			src={version.img}
+			alt={version.name}
+			className={cls('w-8 object-contain', className)}
+		/>
 	);
 };

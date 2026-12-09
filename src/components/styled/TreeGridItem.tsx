@@ -4,16 +4,15 @@ import cls from 'classnames';
 import { CloudOff, EyeOff, Workflow } from 'lucide-react';
 import Link from 'next/link';
 
+import RelativeTime from '#components/styled/RelativeTime.tsx';
 import SpellIcon from '#components/styled/SpellIcon.tsx';
 import TextButton from '#components/styled/TextButton.tsx';
 import Tooltip from '#components/styled/Tooltip.tsx';
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
+import useTalentGroups from '#hooks/useTalentGroups.tsx';
 import { type TalentForm } from '#server/schemas.ts';
-import {
-	getLastUpdatedString,
-	getTalentSum,
-	maskToClass
-} from '#utils/index.ts';
+import { styleColor } from '#utils/classes.ts';
+import { formatDateTime, getTalentSum } from '#utils/index.ts';
 
 import { GameVersionLogo } from './GameVersion';
 
@@ -23,6 +22,7 @@ type Item = {
 	label?: string;
 	active?: boolean;
 	hideTooltip?: boolean;
+	hideExtra?: boolean;
 	onClick?: (e: React.MouseEvent) => void;
 	onDragStart?: (e: React.DragEvent) => void;
 };
@@ -33,10 +33,12 @@ const TreeGridItem = ({
 	label,
 	active,
 	hideTooltip,
+	hideExtra,
 	onClick,
 	onDragStart
 }: Item) => {
-	const classInfo = maskToClass(item.class);
+	const { getGroup } = useTalentGroups();
+	const classInfo = getGroup(item.groupId);
 	const date = item.updatedAt ?? item.createdAt;
 	return (
 		<Tooltip
@@ -60,8 +62,7 @@ const TreeGridItem = ({
 					</div>
 					{date && (
 						<div className="whitespace-nowrap text-blue-gray">
-							Last updated:{' '}
-							<span>{new Date(date).toLocaleString('en-US')}</span>
+							Last updated: <span>{formatDateTime(date.toISOString())}</span>
 						</div>
 					)}
 					{item.createdBy && (
@@ -76,7 +77,7 @@ const TreeGridItem = ({
 						<div className="flex items-center gap-1 text-blue-gray">
 							Class:{' '}
 							<SpellIcon icon={classInfo.icon} showDefault className="size-6" />{' '}
-							<span style={{ color: classInfo.color }}>{classInfo.name}</span>
+							<span style={styleColor(classInfo.color)}>{classInfo.name}</span>
 						</div>
 					)}
 				</>
@@ -108,37 +109,54 @@ const TreeGridItem = ({
 						icon={item.icon}
 						showDefault
 						extraContent={
-							classInfo && (
-								<SpellIcon
-									icon={classInfo.icon}
-									className="absolute! -right-2 -bottom-2 size-6"
-								/>
+							!hideExtra && (
+								<>
+									{classInfo && (
+										<SpellIcon
+											icon={classInfo.icon}
+											className="absolute! -right-2 -bottom-2 size-6"
+										/>
+									)}
+									<GameVersionLogo
+										rows={item.rows}
+										className="absolute -top-2"
+									/>
+								</>
 							)
 						}
 					/>
 
 					<div className="flex shrink grow flex-col gap-1 text-inherit">
-						<div
-							className={cls(
-								'-ml-1 flex items-center gap-1.5',
-								item.visibility === 'private' && 'text-warm-green'
-							)}
-						>
-							<GameVersionLogo rows={item.rows} />
+						<div className="flex items-center gap-1.5">
 							<p className="shrink truncate overflow-hidden text-lg whitespace-nowrap text-inherit">
 								{item.name}
 							</p>
-							{item.visibility === 'private' && <EyeOff size={14} />}
 						</div>
-						<div className="flex items-center gap-1.5">
+						<div className="flex items-center gap-1.5 text-blue-gray">
 							{item.createdBy ? (
 								<UserAvatar image={item.createdBy.image} />
 							) : (
-								<CloudOff className="text-blue-gray" />
+								<CloudOff className="size-5 text-blue-gray" />
 							)}
-							<span className="shrink truncate overflow-hidden whitespace-nowrap text-blue-gray">
-								{date ? getLastUpdatedString(date) : 'Local only'}
+							<span className="shrink truncate overflow-hidden whitespace-nowrap text-inherit">
+								{date ? (
+									<RelativeTime
+										date={date.toISOString()}
+										className="text-inherit"
+									/>
+								) : (
+									'Local only'
+								)}
 							</span>
+							{item.visibility === 'private' && (
+								<>
+									•
+									<span className="flex items-center gap-1 text-warm-green">
+										<EyeOff size={14} className="m-1 mr-0 size-4" />
+										Private
+									</span>
+								</>
+							)}
 						</div>
 					</div>
 				</Link>

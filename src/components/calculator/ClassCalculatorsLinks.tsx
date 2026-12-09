@@ -1,33 +1,42 @@
+'use client';
+
 import Link from 'next/link';
 
-import { classMask } from '#utils/index.ts';
+import useTalentGroups from '#hooks/useTalentGroups.tsx';
+import { styleColor } from '#utils/classes.ts';
 
 import ScrollArea from '../styled/ScrollArea';
 import SpellIcon from '../styled/SpellIcon';
 
 type Props = {
 	urlBase?: string;
-	classIds?: readonly number[];
+	groupIds: readonly string[];
 };
 
-const ClassCalculatorsLinks = ({ urlBase, classIds }: Props) => (
-	<ScrollArea
-		containerClassName="haax-surface-0"
-		contentClassName="flex flex-row justify-evenly"
-	>
-		{Object.entries(classMask)
-			.filter(([id]) => !classIds || classIds.includes(Number(id)))
-			.map(([, e]) => (
-				<Link
-					key={e.name}
-					href={`${urlBase}${e.name.toLocaleLowerCase().replaceAll(' ', '-')}`}
-					className="flex flex-col items-center gap-1 p-4 pb-2 hocus:haax-highlight"
-				>
-					<SpellIcon icon={e.icon} className="size-12" />
-					<span style={{ color: e.color }}>{e.name}</span>
-				</Link>
-			))}
-	</ScrollArea>
-);
+const ClassCalculatorsLinks = ({ urlBase, groupIds }: Props) => {
+	const { getGroup } = useTalentGroups();
+
+	return (
+		<ScrollArea
+			containerClassName="haax-surface-0"
+			contentClassName="flex flex-row justify-evenly"
+		>
+			{groupIds.map(id => {
+				const group = getGroup(id);
+				if (!group) return null;
+				return (
+					<Link
+						key={group.id}
+						href={`${urlBase}${group.slug ?? group.id}`}
+						className="flex flex-col items-center gap-1 p-4 pb-2 hocus:haax-highlight"
+					>
+						<SpellIcon icon={group.icon} className="size-12" />
+						<span style={styleColor(group.color)}>{group.name}</span>
+					</Link>
+				);
+			})}
+		</ScrollArea>
+	);
+};
 
 export default ClassCalculatorsLinks;

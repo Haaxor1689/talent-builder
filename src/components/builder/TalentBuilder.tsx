@@ -1,23 +1,28 @@
 'use client';
 
+import cls from 'classnames';
 import dedent from 'dedent';
 import {
 	BookOpenText,
+	BookOpen,
 	Camera,
 	CloudOff,
 	Eye,
 	EyeOff,
-	NotebookPen
+	NotebookPen,
+	Plus,
+	Workflow
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 
 import { useSession } from '#auth/client.ts';
 import CollapsibleSection from '#components/styled/CollapsibleSection.tsx';
 import Md from '#components/styled/Md.tsx';
 import ScrollArea from '#components/styled/ScrollArea.tsx';
+import Spellbook from '#components/styled/Spellbook.tsx';
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
-import { TalentForm } from '#server/schemas.ts';
+import { Talent, TalentForm } from '#server/schemas.ts';
 import { elementToPng, zodResolver } from '#utils/index.ts';
 
 import UndoRedo from '../form/UndoRedo';
@@ -53,6 +58,10 @@ You can also use the \`Highlight\` checkbox in the right panel to mark a talent 
 
 The Spell Ids field is for exporting your tree to DBC format using collections. The talent will not be exported if this field is empty and should contain comma separated spell ids for each rank of the talent.
 
+# Spellbook
+
+Use the Spellbook button to add and edit spells associated with the tree. Select a spell and press Delete to remove it. Empty slots are placeholders, not saved spells. Spells are informational and do not affect talent points or requirements.
+
 # Collections
 
 Collections are a way to group multiple trees together. You can either add your tree to a collection you have access to or remove it from a collection. Collections can be used to organize trees by theme, class, or any other criteria you choose and they allow you to import/export trees from game files. You can also create new collections and manage existing ones through the collections page.
@@ -84,7 +93,47 @@ const TalentBuilder = ({ defaultValues }: Props) => {
 	});
 
 	const rows = useWatch({ name: 'rows', control: formProps.control });
+	const spells = useWatch({ name: 'spellbook', control: formProps.control });
+
 	const [selected, setSelected] = useState(-1);
+	const [showSpellbook, setShowSpellbook] = useState(false);
+
+	// Delete key handling for talents and spellbook
+	const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+		if (!editable || selected < 0 || event.key !== 'Delete') return;
+
+		const target = event.target;
+		if (
+			target instanceof HTMLElement &&
+			(target.isContentEditable || target.closest('input, textarea, select'))
+		)
+			return;
+
+		if (showSpellbook) {
+			const spellbook = formProps.getValues('spellbook');
+			if (!spellbook[selected]) return;
+
+			formProps.setValue(
+				'spellbook',
+				spellbook.filter((_, index) => index !== selected),
+				{ shouldDirty: true, shouldTouch: true }
+			);
+		} else {
+			formProps.setValue(`talents.${selected}`, undefined, {
+				shouldDirty: true,
+				shouldTouch: true
+			});
+		}
+
+		event.preventDefault();
+		setSelected(-1);
+	});
+
+	useEffect(() => {
+		if (!editable) return;
+		window.addEventListener('keydown', handleKeyDown);
+		return () => window.removeEventListener('keydown', handleKeyDown);
+	}, [editable]);
 
 	return (
 		<FormProvider {...formProps}>
@@ -96,11 +145,11 @@ const TalentBuilder = ({ defaultValues }: Props) => {
 				<div className="-m-3 flex flex-col md:min-h-184 md:flex-row md:justify-center">
 					<div className="relative flex grow">
 						<ScrollArea
-							ref={treeElemRef}
-							containerClassName="grow shrink"
-							contentClassName="grid grid-cols-[repeat(4,max-content)] content-center justify-center gap-6 py-10 px-3 md:px-10 select-none md:py-18 h-full"
+							ref={showSpellbook ? undefined : treeElemRef}
+							containerClassName={`grow shrink ${showSpellbook ? 'hidden md:invisible md:flex' : ''}`}
+							contentClassName="grid grid-cols-[repeat(4,max-content)] content-center justify-center gap-6 py-12 px-3 md:px-10 select-none md:py-18 h-full"
 						>
-							{[...Array(rows * 4).keys()].map(i => (
+							{Array.from({ length: rows * 4 }, (_, i) => (
 								<TalentPreview
 									key={i}
 									i={i}
@@ -110,6 +159,17 @@ const TalentBuilder = ({ defaultValues }: Props) => {
 								/>
 							))}
 						</ScrollArea>
+						{showSpellbook && (
+							<div className="w-full md:absolute md:inset-0">
+								<Spellbook
+									ref={treeElemRef}
+									spells={spells}
+									rows={rows}
+									selected={selected}
+									onSelect={i => setSelected(selected === i ? -1 : i)}
+								/>
+							</div>
+						)}
 						{editable && <UndoRedo defaultValues={defaultValues} />}
 						<div className="absolute top-3 right-3 flex gap-2 overflow-hidden">
 							<TextButton
@@ -164,23 +224,74 @@ const TalentBuilder = ({ defaultValues }: Props) => {
 								</div>
 							)}
 						</div>
-						<PointsSummary />
+						{showSpellbook && editable && (
+							<TextButton
+								icon={<Plus />}
+								onClick={() => {
+									formProps.setValue(
+										'spellbook',
+										[
+											...formProps.getValues('spellbook'),
+											Talent.parse({ name: 'New spell' })
+										],
+										{ shouldDirty: true, shouldTouch: true }
+									);
+									setSelected(formProps.getValues('spellbook').length - 1);
+								}}
+								className="absolute right-3 bottom-3"
+							>
+								Add new spell
+							</TextButton>
+						)}
+						{!showSpellbook && <PointsSummary />}
 					</div>
 
-					<div className="min-h-0 shrink grow overflow-y-auto border-t border-gray/40 contain-size md:ml-0 md:w-lg md:border-t-0 md:border-l">
+					<div className="min-h-0 shrink grow overflow-y-auto border-t border-gray/40 md:ml-0 md:w-lg md:border-t-0 md:border-l md:contain-size">
 						{selected === -1 ? (
 							<Notes editable={editable} />
 						) : (
 							<TalentEdit
-								key={selected}
+								key={`${showSpellbook ? 'spellbook' : 'talents'}-${selected}`}
 								selected={selected}
 								setSelected={setSelected}
 								editable={editable}
+								section={showSpellbook ? 'spellbook' : 'talents'}
 							/>
 						)}
 					</div>
 				</div>
 			</form>
+
+			{(editable || spells.length > 0) && (
+				<div className="-mt-6 ml-2 flex gap-2">
+					<div className={cls('haax-surface-0 border-t-0')}>
+						<TextButton
+							icon={<Workflow />}
+							onClick={() => {
+								setShowSpellbook(false);
+								setSelected(-1);
+							}}
+							active={!showSpellbook}
+							className="p-3"
+						>
+							Talents
+						</TextButton>
+					</div>
+					<div className={cls('haax-surface-0 border-t-0')}>
+						<TextButton
+							icon={<BookOpen />}
+							onClick={() => {
+								setShowSpellbook(true);
+								setSelected(-1);
+							}}
+							active={showSpellbook}
+							className="p-3"
+						>
+							Spellbook
+						</TextButton>
+					</div>
+				</div>
+			)}
 			<CollapsibleSection
 				title={
 					<>

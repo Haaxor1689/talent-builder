@@ -1,57 +1,41 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
+import { useCallback } from 'react';
+import { useForm } from 'react-hook-form';
 
 import Input from '#components/form/Input.tsx';
-import useDebounced from '#hooks/useDebounced.ts';
+import useFilterUrlSync from '#hooks/useFilterUrlSync.ts';
+import useSearchParams from '#hooks/useSearchParams.ts';
 import { CollectionsFilters } from '#server/schemas.ts';
 import { zodResolver } from '#utils/index.ts';
 
 const CollectionsFiltersSection = () => {
-	const searchParams = useSearchParams();
+	const { params: values, ready } = useSearchParams(CollectionsFilters);
 
-	const defaultValues = useMemo(() => {
-		const p = CollectionsFilters.safeParse(
-			Object.fromEntries(searchParams.entries())
-		);
-		return p.success ? p.data : CollectionsFilters.parse({});
-	}, [searchParams]);
-
-	const formProps = useForm({
-		defaultValues,
+	const form = useForm({
+		defaultValues: values,
 		resolver: zodResolver(CollectionsFilters)
 	});
-	const { register, watch } = formProps;
 
-	const values = useDebounced(watch(), 500);
-	useEffect(() => {
-		const params = new URLSearchParams(searchParams.toString());
-		if (values.name) params.set('name', values.name);
-		else params.delete('name');
-		if (values.from) params.set('from', values.from);
-		else params.delete('from');
-
-		if (searchParams.toString() === params.toString()) return;
-		window.history.replaceState(
-			null,
-			'',
-			[location.origin, location.pathname, `?${params.toString()}`].join('')
-		);
-	}, [values, searchParams]);
+	const { setValue } = form;
+	const syncForm = useCallback(
+		(params: CollectionsFilters) => {
+			setValue('name', params.name);
+			setValue('from', params.from);
+		},
+		[setValue]
+	);
+	useFilterUrlSync(form, ready, values, syncForm);
 
 	return (
-		<FormProvider {...formProps}>
-			<form className="haax-surface-3 flex flex-col items-stretch gap-2 md:flex-row md:items-center md:p-4">
-				<Input
-					{...register('name')}
-					placeholder="Collection name"
-					className="grow"
-				/>
-				<Input {...register('from')} placeholder="Author" className="grow" />
-			</form>
-		</FormProvider>
+		<form className="haax-surface-3 flex flex-col items-stretch gap-2 md:flex-row md:items-center md:p-4">
+			<Input
+				{...form.register('name')}
+				placeholder="Collection name"
+				className="grow"
+			/>
+			<Input {...form.register('from')} placeholder="Author" className="grow" />
+		</form>
 	);
 };
 

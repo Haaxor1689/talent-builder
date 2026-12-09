@@ -19,9 +19,15 @@ type Props = {
 	editable?: boolean;
 };
 
-const RanksInput = ({ selected, editable }: Props) => {
-	const { field } = useController<TalentForm, `talents.${number}.ranks`>({
-		name: `talents.${selected}.ranks`
+type Section = 'talents' | 'spellbook';
+
+const RanksInput = ({
+	selected,
+	editable,
+	section
+}: Props & { section: Section }) => {
+	const { field } = useController<TalentForm, `${Section}.${number}.ranks`>({
+		name: `${section}.${selected}.ranks`
 	});
 	return (
 		<Input
@@ -83,17 +89,19 @@ const RequiredTalent = ({ selected, editable }: Props) => {
 const TalentEdit = ({
 	selected,
 	setSelected,
-	editable
+	editable,
+	section = 'talents'
 }: Props & {
 	setSelected: (i: number) => void;
+	section?: Section;
 }) => {
-	const { register, setValue } = useFormContext<TalentForm>();
-	const field = useWatch<TalentForm, `talents.${number}`>({
-		name: `talents.${selected}`
+	const { register, setValue, getValues } = useFormContext<TalentForm>();
+	const field = useWatch<TalentForm, `${Section}.${number}`>({
+		name: `${section}.${selected}`
 	});
 
 	if (!field)
-		return (
+		return section === 'spellbook' || !editable ? null : (
 			<TextButton
 				onClick={() =>
 					setValue(`talents.${selected}`, Talent.parse({}), {
@@ -112,32 +120,50 @@ const TalentEdit = ({
 		<div className="flex h-full flex-col gap-4 p-3">
 			<div className="flex flex-wrap items-center justify-end">
 				<div className="flex shrink grow items-center gap-2">
-					<IconPicker name={`talents.${selected}.icon`} disabled={!editable} />
+					<IconPicker
+						name={`${section}.${selected}.icon`}
+						disabled={!editable}
+					/>
 					<Input
 						placeholder="No talent name..."
-						{...register(`talents.${selected}.name`)}
+						{...register(`${section}.${selected}.name`)}
 						disabled={!editable}
 						className="min-w-48 shrink grow [&_input]:text-xl"
 					/>
 				</div>
 
 				<div className="flex items-center">
-					<RanksInput selected={selected} editable={editable} />
+					<RanksInput
+						selected={selected}
+						editable={editable}
+						section={section}
+					/>
 					<CheckboxInput
-						name={`talents.${selected}.highlight`}
+						name={`${section}.${selected}.highlight`}
 						label="Highlight"
 						disabled={!editable}
 					/>
-					<TalentScreenshot selected={selected} />
+					<TalentScreenshot selected={selected} section={section} />
 					{editable && (
 						<TextButton
 							icon={<Trash2 />}
 							title="Delete"
 							onClick={() => {
-								setValue(`talents.${selected}`, undefined, {
-									shouldDirty: true,
-									shouldTouch: true
-								});
+								if (section === 'spellbook') {
+									setValue(
+										'spellbook',
+										getValues('spellbook').filter((_, i) => i !== selected),
+										{
+											shouldDirty: true,
+											shouldTouch: true
+										}
+									);
+								} else {
+									setValue(`talents.${selected}`, undefined, {
+										shouldDirty: true,
+										shouldTouch: true
+									});
+								}
 								setSelected(-1);
 							}}
 							className="text-red"
@@ -147,24 +173,26 @@ const TalentEdit = ({
 			</div>
 
 			<Textarea
-				{...register(`talents.${selected}.description`, nullableInput)}
+				{...register(`${section}.${selected}.description`, nullableInput)}
 				label="Description:"
 				disabled={!editable}
 				className="shrink grow-2"
 			/>
 
-			<div className="flex flex-col gap-2">
-				<span>Requires:</span>
-				<RequiredTalent selected={selected} editable={editable} />
-				{editable && (
-					<p className="text-blue-gray">
-						Shift + click other talent to set dependency
-					</p>
-				)}
-			</div>
+			{section === 'talents' && (
+				<div className="flex flex-col gap-2">
+					<span>Requires:</span>
+					<RequiredTalent selected={selected} editable={editable} />
+					{editable && (
+						<p className="text-blue-gray">
+							Shift + click other talent to set dependency
+						</p>
+					)}
+				</div>
+			)}
 
 			<Input
-				{...register(`talents.${selected}.spellIds`, nullableInput)}
+				{...register(`${section}.${selected}.spellIds`, nullableInput)}
 				label="Spell Ids:"
 				disabled={!editable}
 				hint="Comma-separated list of spell IDs for each rank (optional)"

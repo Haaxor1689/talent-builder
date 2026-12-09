@@ -3,42 +3,66 @@ import { defineRelations } from 'drizzle-orm';
 import * as schema from './schema';
 
 export const relations = defineRelations(schema, r => ({
+	account: {},
+	session: {},
+	verification: {},
+	kofiSupporter: {},
 	user: {
-		trees: r.many.talentTrees(),
-		builds: r.many.savedBuilds(),
-		collections: r.many.collections()
+		trees: r.many.talentTree(),
+		builds: r.many.savedBuild(),
+		collections: r.many.collection(),
+		groups: r.many.talentGroup()
 	},
-	talentTrees: {
+	talentGroup: {
 		createdBy: r.one.user({
-			from: r.talentTrees.createdById,
+			from: r.talentGroup.createdById,
 			to: r.user.id,
-			optional: false
-		}),
-		collectionTrees: r.many.collectionTrees()
-	},
-	collections: {
-		createdBy: r.one.user({
-			from: r.collections.createdById,
-			to: r.user.id,
-			optional: false
-		}),
-		collectionTrees: r.many.collectionTrees()
-	},
-	collectionTrees: {
-		collection: r.one.collections({
-			from: r.collectionTrees.collectionId,
-			to: r.collections.id,
-			optional: false
-		}),
-		tree: r.one.talentTrees({
-			from: r.collectionTrees.treeId,
-			to: r.talentTrees.id,
 			optional: false
 		})
 	},
-	savedBuilds: {
+	talentTree: {
 		createdBy: r.one.user({
-			from: r.savedBuilds.createdById,
+			from: r.talentTree.createdById,
+			to: r.user.id,
+			optional: false
+		}),
+		collectionTrees: r.many.collectionTree()
+	},
+	collection: {
+		createdBy: r.one.user({
+			from: r.collection.createdById,
+			to: r.user.id,
+			optional: false
+		}),
+		collectionTrees: r.many.collectionTree(),
+		groups: r.many.collectionGroup()
+	},
+	collectionGroup: {
+		collection: r.one.collection({
+			from: r.collectionGroup.collectionId,
+			to: r.collection.id,
+			optional: false
+		}),
+		group: r.one.talentGroup({
+			from: r.collectionGroup.groupId,
+			to: r.talentGroup.id
+		})
+	},
+	collectionTree: {
+		collection: r.one.collection({
+			from: r.collectionTree.collectionId,
+			to: r.collection.id,
+			optional: false
+		}),
+		tree: r.one.talentTree({
+			from: r.collectionTree.treeId,
+			to: r.talentTree.id,
+			optional: false
+		})
+	},
+	savedBuild: {
+		createdBy: r.one.user({
+			from: r.savedBuild.createdById,
 			to: r.user.id,
 			optional: false
 		})

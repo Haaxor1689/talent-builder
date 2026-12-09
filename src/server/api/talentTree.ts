@@ -16,7 +16,7 @@ export const getTalentTree = serverFunction({
 
 		if (!input?.slugOrId) return undefined;
 
-		const r = await db.query.talentTrees
+		const r = await db.query.talentTree
 			.findFirst({
 				where: slugOrId(input.slugOrId),
 				with: createdBy

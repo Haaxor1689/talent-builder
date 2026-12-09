@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation';
 import TalentCalculator from '#components/calculator/TalentCalculator.tsx';
 import PageTitle from '#components/layout/PageTitle.tsx';
 import { env } from '#env.js';
+import { getTalentGroup } from '#server/api/talentGroup.ts';
 import { getTalentTree } from '#server/api/talentTree.ts';
 import { CalculatorParams } from '#server/schemas.ts';
-import { getIconPath, invoke, maskToClass } from '#utils/index.ts';
+import { getIconPath, invoke } from '#utils/index.ts';
 
 type Props = PageProps<'/calculator'>;
 
@@ -25,13 +26,15 @@ export const generateMetadata = async ({
 			alternates: { canonical: '/calculator' }
 		};
 
-	const trees = await Promise.all([
-		invoke(getTalentTree({ slugOrId: parsed.data.t0 })),
-		invoke(getTalentTree({ slugOrId: parsed.data.t1 })),
-		invoke(getTalentTree({ slugOrId: parsed.data.t2 }))
-	] as const);
+	const trees = await Promise.all(
+		(parsed.data.trees ?? []).map(slugOrId =>
+			slugOrId ? invoke(getTalentTree({ slugOrId })) : undefined
+		)
+	);
 
-	const classInfo = maskToClass(parsed.data.class);
+	const classInfo = await invoke(
+		getTalentGroup({ slugOrId: trees.find(tree => tree?.groupId)?.groupId })
+	);
 	const className = classInfo ? `${classInfo.name} ` : '';
 	const treeNames = trees
 		.map(t => t?.name)
@@ -51,16 +54,22 @@ const Page = async ({ searchParams }: Props) => {
 	const parsed = CalculatorParams.safeParse(await searchParams);
 	if (!parsed.success) return notFound();
 
-	const trees = await Promise.all([
-		invoke(getTalentTree({ slugOrId: parsed.data.t0 })),
-		invoke(getTalentTree({ slugOrId: parsed.data.t1 })),
-		invoke(getTalentTree({ slugOrId: parsed.data.t2 }))
-	] as const);
+	const treeIds = (parsed.data.trees ?? []).map(id => id ?? '');
+	const trees = await Promise.all(
+		treeIds.map(slugOrId =>
+			slugOrId ? invoke(getTalentTree({ slugOrId })) : undefined
+		)
+	);
 
 	return (
 		<>
 			<PageTitle title="Talent Calculator" />
-			<TalentCalculator trees={trees} isNew />
+			<TalentCalculator
+				trees={trees}
+				treeIds={treeIds}
+				initialSearch={parsed.data}
+				isNew
+			/>
 		</>
 	);
 };

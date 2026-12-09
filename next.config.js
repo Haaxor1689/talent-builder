@@ -3,6 +3,7 @@ import './src/env.js';
 /** @type {import("next").NextConfig} */
 const config = {
 	cacheComponents: true,
+	partialPrefetching: true,
 	reactCompiler: true,
 	experimental: {
 		optimizePackageImports: ['lucide-react']

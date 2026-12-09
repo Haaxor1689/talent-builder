@@ -2,15 +2,16 @@ import { createHash } from 'node:crypto';
 
 import { cacheTag } from 'next/cache';
 
-type Category = 'users' | 'talentTrees' | 'savedBuilds' | 'collections';
+type Category =
+	| 'users'
+	| 'talentTrees'
+	| 'savedBuilds'
+	| 'collections'
+	| 'talentGroups';
 type ContentCategory = Exclude<Category, 'users'>;
 type Item = { id: string; createdById: string | null };
-type Build = Item & {
-	tree0Id: string | null;
-	tree1Id: string | null;
-	tree2Id: string | null;
-};
-type Collection = Item & { assignedTrees: Record<string, string> };
+type Build = Item & { treeIds: (string | null)[] };
+type Collection = Item & { groups: { trees: string[] }[] };
 
 export const missingTag = (category: Category, input: string) => {
 	const prefix = `${category}:missing:`;
@@ -28,7 +29,7 @@ export const tagDependencies = (tags: Iterable<string>) => {
 };
 
 const treeReferenceTags = (ids: (string | null)[]) =>
-	ids.filter(id => id !== null).map(id => `talentTrees:id:${id}`);
+	ids.filter(id => !!id).map(id => `talentTrees:id:${id}`);
 
 const itemTags = (category: Category, item: Item) => [
 	category,
@@ -38,14 +39,16 @@ const itemTags = (category: Category, item: Item) => [
 
 export const treeTags = (tree: Item) => itemTags('talentTrees', tree);
 
+export const groupTags = (group: Item) => itemTags('talentGroups', group);
+
 export const buildTags = (build: Build) => [
 	...itemTags('savedBuilds', build),
-	...treeReferenceTags([build.tree0Id, build.tree1Id, build.tree2Id])
+	...treeReferenceTags(build.treeIds)
 ];
 
 export const collectionTags = (collection: Collection) => [
 	...itemTags('collections', collection),
-	...treeReferenceTags(Object.values(collection.assignedTrees))
+	...treeReferenceTags(collection.groups.flatMap(g => g.trees))
 ];
 
 export const itemWriteTags = (

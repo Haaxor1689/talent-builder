@@ -10,49 +10,15 @@ import {
 import { db } from '#server/db/index.ts';
 import { serverFunction } from '#server/helpers.ts';
 import { TalentForm } from '#server/schemas.ts';
-import { canView } from '#utils/auth.ts';
 
-import { columns, createdBy, getUser, slugOrId } from '.';
+import { columns, createdBy, slugOrId } from '.';
 
 const findCollectionByIdOrSlug = (value: string) =>
-	db.query.collections.findFirst({
+	db.query.collection.findFirst({
 		where: slugOrId(value),
-		...columns('id', 'assignedTrees', 'createdById')
+		...columns('id', 'createdById'),
+		with: { groups: columns('trees') }
 	});
-
-export const getCollectionTree = serverFunction({
-	input: z.object({
-		collection: z.string(),
-		class: z.number(),
-		index: z.number()
-	}),
-	query: async input => {
-		'use cache';
-		cacheLife('weeks');
-
-		const key = `${input.class}:${input.index}`;
-
-		const collection = await findCollectionByIdOrSlug(input.collection);
-		if (!collection) {
-			cacheTag(missingTag('collections', input.collection));
-			return undefined;
-		}
-		tagDependencies(collectionTags(collection));
-		const treeId = collection.assignedTrees[key];
-		if (!treeId) return undefined;
-
-		const tree = await db.query.talentTrees.findFirst({
-			where: { id: treeId }
-		});
-		if (tree) tagDependencies(treeTags(tree));
-		else cacheTag(missingTag('talentTrees', treeId));
-		return tree ? TalentForm.parse(tree) : undefined;
-	},
-	transform: async tree => {
-		const user = await getUser();
-		return canView(user, tree) ? tree : undefined;
-	}
-});
 
 export const getCollection = serverFunction({
 	input: z.object({ slugOrId: z.string() }),
@@ -60,18 +26,36 @@ export const getCollection = serverFunction({
 		'use cache';
 		cacheLife('weeks');
 
-		const r = await db.query.collections.findFirst({
+		const r = await db.query.collection.findFirst({
 			where: slugOrId(input.slugOrId),
-			with: createdBy
+			with: {
+				...createdBy,
+				groups: {
+					...columns('groupId', 'position', 'notes', 'trees'),
+					orderBy: { position: 'asc', groupId: 'asc' },
+					with: {
+						group: columns('id', 'name', 'slug', 'icon', 'color')
+					}
+				}
+			}
 		});
-		if (r) tagDependencies(collectionTags(r));
-		else cacheTag(missingTag('collections', input.slugOrId));
-		return r;
-	},
-	transform: async collection => {
-		if (!collection) return undefined;
-		const user = await getUser();
-		return canView(user, collection) ? collection : undefined;
+		if (!r) {
+			cacheTag(missingTag('collections', input.slugOrId));
+			return undefined;
+		}
+		tagDependencies([
+			...collectionTags(r),
+			...r.groups.flatMap(({ groupId }) => [
+				`talentGroups:id:${groupId}`,
+				missingTag('talentGroups', groupId)
+			])
+		]);
+		return {
+			...r,
+			groups: Object.fromEntries(
+				r.groups.map(({ groupId, ...group }) => [groupId, group])
+			)
+		};
 	}
 });
 
@@ -88,7 +72,7 @@ export const getCollectionTrees = serverFunction({
 		}
 		tagDependencies(collectionTags(collection));
 
-		const items = await db.query.collectionTrees.findMany({
+		const items = await db.query.collectionTree.findMany({
 			where: { collectionId: collection.id },
 			with: { tree: { with: createdBy } }
 		});
@@ -103,9 +87,5 @@ export const getCollectionTrees = serverFunction({
 		return items
 			.filter(item => item.tree)
 			.map(item => TalentForm.parse(item.tree));
-	},
-	transform: async items => {
-		const user = await getUser();
-		return items.filter(i => canView(user, i));
 	}
 });

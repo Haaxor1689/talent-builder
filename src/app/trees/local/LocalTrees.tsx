@@ -1,19 +1,24 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import { z } from 'zod';
 
 import TalentBuilder from '#components/builder/TalentBuilder.tsx';
 import Loading from '#components/layout/Loading.tsx';
 import TreeGridItem from '#components/styled/TreeGridItem.tsx';
 import useLocalTrees from '#hooks/useLocalTrees.ts';
+import useSearchParams from '#hooks/useSearchParams.ts';
+
+const LocalParams = z.object({
+	tree: z.string().optional()
+});
 
 const LocalTrees = () => {
-	const searchParams = useSearchParams();
-	const { localTrees } = useLocalTrees();
+	const { params, ready } = useSearchParams(LocalParams);
+	const { localTrees, isLoaded } = useLocalTrees();
 	const trees = Object.values(localTrees ?? {});
-	const selected = searchParams.get('tree');
+	const selected = params.tree;
 
-	if (!localTrees) return <Loading />;
+	if (!isLoaded || !ready) return <Loading />;
 	return (
 		<>
 			{selected && localTrees?.[selected] && (

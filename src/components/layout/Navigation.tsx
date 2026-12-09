@@ -5,6 +5,7 @@ import {
 	LibraryBig,
 	Menu,
 	PlusCircle,
+	Shapes,
 	Workflow
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
@@ -17,6 +18,7 @@ const topNavigation = [
 	{ href: '/trees/new', icon: <PlusCircle />, text: 'New Tree' },
 	{ href: '/trees', icon: <Workflow />, text: 'Trees' },
 	{ href: '/collections', icon: <LibraryBig />, text: 'Collections' },
+	{ href: '/classes', icon: <Shapes />, text: 'Classes' },
 	{ href: '/calculator', icon: <Calculator />, text: 'Calculator' }
 ] as const;
 

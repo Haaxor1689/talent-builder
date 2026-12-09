@@ -1,100 +1,103 @@
 import { ArrowLeft } from 'lucide-react';
 import { type Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { z } from 'zod';
 
 import TalentCalculator from '#components/calculator/TalentCalculator.tsx';
-import ClassNotes from '#components/collection/ClassNotes.tsx';
+import Md from '#components/styled/Md.tsx';
 import TextButton from '#components/styled/TextButton.tsx';
 import { env } from '#env.js';
-import { getCollection, getCollectionTree } from '#server/api/collection.ts';
-import { classMask, getIconPath, invoke, maskToClass } from '#utils/index.ts';
+import { getCollection } from '#server/api/collection.ts';
+import { getTalentGroup } from '#server/api/talentGroup.ts';
+import { getTalentTree } from '#server/api/talentTree.ts';
+import { CalculatorParams } from '#server/schemas.ts';
+import { getGroupTabCount, getOrderedGroupIds } from '#utils/collection.ts';
+import { getIconPath, invoke } from '#utils/index.ts';
 
 type Props = PageProps<'/collections/[collection]/[class]'>;
 
-const ParamsSchema = z.object({
-	collection: z.string(),
-	class: z.preprocess(v => {
-		const name = decodeURIComponent(String(v)).replaceAll(' ', '-');
-		return (
-			Object.entries(classMask).find(
-				m => m[1].name.toLocaleLowerCase().replaceAll(' ', '-') === name
-			)?.[0] ?? 0
-		);
-	}, z.coerce.number())
-});
+/** Resolves the route's group slug to a group that is part of the collection. */
+const resolveGroup = async (params: { collection: string; class: string }) => {
+	const [collection, group] = await Promise.all([
+		invoke(getCollection({ slugOrId: params.collection })),
+		invoke(getTalentGroup({ slugOrId: decodeURIComponent(params.class) }))
+	]);
+	if (!collection || !group) return undefined;
+	if (!Object.hasOwn(collection.groups, group.id)) return undefined;
+	return { collection, group };
+};
 
 export const generateMetadata = async ({
 	params
 }: Props): Promise<Metadata> => {
-	const parsed = ParamsSchema.safeParse(await params);
-	if (!parsed.success) return notFound();
-
-	const info = maskToClass(parsed.data.class);
-	if (!info) return notFound();
-
-	const collection = await invoke(
-		getCollection({ slugOrId: parsed.data.collection })
-	);
-	if (!collection) return notFound();
+	const resolved = await resolveGroup(await params);
+	if (!resolved) return notFound();
+	const { collection, group } = resolved;
 
 	return {
-		title: `${collection.name} ${info.name}`,
+		title: `${collection.name} ${group.name}`,
 		description: `Talent calculator from collection ${collection.name}.`,
-		icons: [{ rel: 'icon', url: getIconPath(info.icon, env.DEPLOY_URL) }],
+		icons: [{ rel: 'icon', url: getIconPath(group.icon, env.DEPLOY_URL) }],
 		alternates: {
-			canonical: `/collections/${collection.slug ?? collection.id}/${info.name
-				.toLowerCase()
-				.replaceAll(' ', '-')}`
+			canonical: `/collections/${collection.slug ?? collection.id}/${group.slug ?? group.id}`
 		}
 	};
 };
 
-const TalentTreePage = async ({ params }: Props) => {
-	const parsed = ParamsSchema.safeParse(await params);
-	if (!parsed.success) {
-		return notFound();
-	}
+const TalentTreePage = async ({ params, searchParams }: Props) => {
+	const routeParams = await params;
+	const search = CalculatorParams.safeParse(await searchParams);
+	const initialSearch = search.success
+		? search.data
+		: CalculatorParams.parse({});
 
-	const [collection, tree0, tree1, tree2] = await Promise.all([
-		invoke(getCollection({ slugOrId: parsed.data.collection })),
-		invoke(getCollectionTree({ ...parsed.data, index: 0 })),
-		invoke(getCollectionTree({ ...parsed.data, index: 1 })),
-		invoke(getCollectionTree({ ...parsed.data, index: 2 }))
-	] as const);
-	if (!collection) return notFound();
+	const resolved = await resolveGroup(routeParams);
+	if (!resolved) return notFound();
+	const { collection, group } = resolved;
 
-	const trees: [typeof tree0, typeof tree1, typeof tree2] = [
-		tree0,
-		tree1,
-		tree2
-	];
-	const classIds = Object.keys(classMask)
-		.map(Number)
-		.filter(classId =>
-			[0, 1, 2].some(tab => collection.assignedTrees[`${classId}:${tab}`])
-		);
+	const groupTrees = collection.groups[group.id]?.trees ?? [];
+	const treeIds = Array.from(
+		{ length: getGroupTabCount(collection.groups, group.id) },
+		(_, index) => groupTrees[index] ?? ''
+	);
+	const trees = await Promise.all(
+		treeIds.map(id =>
+			id ? invoke(getTalentTree({ slugOrId: id })) : undefined
+		)
+	);
+	const groupIds = getOrderedGroupIds(collection.groups).filter(
+		id => getGroupTabCount(collection.groups, id) > 0
+	);
 
 	return (
 		<>
 			<TextButton
 				type="link"
-				href={`/collections/${parsed.data.collection}`}
+				href={`/collections/${routeParams.collection}`}
 				icon={<ArrowLeft />}
 				className="-mb-3 self-start"
 			>
 				Back to {collection.name ?? 'collection'}
 			</TextButton>
 			<TalentCalculator
-				urlBase={`/collections/${parsed.data.collection}/`}
-				classIds={classIds}
+				urlBase={`/collections/${routeParams.collection}/`}
+				groupIds={groupIds}
 				trees={trees}
+				treeIds={treeIds}
+				initialSearch={initialSearch}
 				values={{
-					class: parsed.data.class,
-					rows: Math.max(...trees.map(t => t?.rows ?? 7))
+					class: group.id,
+					maxPoints: collection.maxPoints,
+					rows: Math.max(
+						...(trees.length ? trees : [undefined]).map(t => t?.rows ?? 7)
+					)
 				}}
 				footer={
-					<ClassNotes collection={collection} classId={parsed.data.class} />
+					<Md
+						text={
+							collection.groups[group.id]?.notes ??
+							'*This class contains no notes.*'
+						}
+					/>
 				}
 			/>
 		</>

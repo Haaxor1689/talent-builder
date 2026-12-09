@@ -2,42 +2,36 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import cls from 'classnames';
-import { useSearchParams } from 'next/navigation';
-import { Fragment, useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 
 import CollectionGridItem from '#components/styled/CollectionGridItem.tsx';
 import Spinner from '#components/styled/Spinner.tsx';
+import useSearchParams from '#hooks/useSearchParams.ts';
 import { listInfiniteCollections } from '#server/api/collection.actions.ts';
 import { CollectionsFilters } from '#server/schemas.ts';
 import { invoke } from '#utils/index.ts';
 
 const CollectionsGrid = () => {
-	const searchParams = useSearchParams();
-	const defaultValues = useMemo(() => {
-		const p = CollectionsFilters.safeParse(
-			Object.fromEntries(searchParams.entries())
-		);
-		return p.success ? p.data : CollectionsFilters.parse({});
-	}, [searchParams]);
+	const { params: values, ready } = useSearchParams(CollectionsFilters);
 
 	const collections = useInfiniteQuery({
-		queryKey: ['collections', defaultValues],
+		queryKey: ['collections', values],
 		queryFn: ({ pageParam }) =>
 			invoke(
 				listInfiniteCollections({
-					...defaultValues,
+					...values,
 					limit: 42,
 					cursor: pageParam
 				})
 			),
 		initialPageParam: 0,
+		enabled: ready,
 		getNextPageParam: prev => prev.nextCursor,
 		staleTime: Infinity
 	});
 
 	const bottomRef = useRef<HTMLDivElement>(null);
 	useEffect(() => {
-		console.log('useEffect');
 		if (
 			!bottomRef.current ||
 			collections.isFetchingNextPage ||
@@ -57,7 +51,7 @@ const CollectionsGrid = () => {
 		collections.fetchNextPage
 	]);
 
-	if (collections.isLoading)
+	if (!ready || collections.isLoading)
 		return (
 			<div className="haax-surface-6 grow items-center justify-center text-center text-blue-gray">
 				<Spinner className="icon-size-8" />
@@ -73,8 +67,8 @@ const CollectionsGrid = () => {
 
 	return (
 		<div className="haax-surface-3 grid items-start md:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
-			{collections.data?.pages.map((page, index) => (
-				<Fragment key={page.items[0]?.id ?? index}>
+			{collections.data?.pages.map(page => (
+				<Fragment key={page.items[0]?.id ?? 'empty'}>
 					{page.items.map(item => (
 						<CollectionGridItem
 							key={item.id}

@@ -5,9 +5,10 @@ import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useSession } from '#auth/client.ts';
 import SlugInput from '#components/form/SlugInput.tsx';
 import useAsyncAction from '#hooks/useAsyncAction.tsx';
+import useTalentGroups from '#hooks/useTalentGroups.tsx';
 import { upsertSavedBuild } from '#server/api/savedBuilds.actions.ts';
 import { type BuildForm, type TalentForm } from '#server/schemas.ts';
-import { invoke, maskToClass } from '#utils/index.ts';
+import { invoke } from '#utils/index.ts';
 
 import Input from '../form/Input';
 import Dialog, { closeDialog } from '../styled/Dialog';
@@ -17,13 +18,20 @@ import DeleteDialog from './DeleteDialog';
 import { bitPack } from './utils';
 
 type Props = {
-	trees: [TalentForm?, TalentForm?, TalentForm?];
+	treeIds: string[];
+	trees: (TalentForm | undefined)[];
 	isNew?: boolean;
+	isCollection?: boolean;
+	classId: string;
 };
 
-const Actions = ({ trees, isNew }: Props) => {
+const Actions = ({ treeIds, trees, isNew, isCollection, classId }: Props) => {
 	const { register, getValues, reset, control } = useFormContext<BuildForm>();
 	const [isPending, startTransition] = useAsyncAction();
+	// Not-found trees are kept by id (and points), so only empty builds can't be saved
+	const canSave = treeIds.some(Boolean);
+	// Prefer the canonical id over a slug taken from the URL
+	const canonicalIds = treeIds.map((id, i) => trees[i]?.id ?? id);
 
 	const session = useSession();
 	const router = useRouter();
@@ -31,27 +39,25 @@ const Actions = ({ trees, isNew }: Props) => {
 	const id = useWatch({ name: 'id', control });
 	const name = useWatch({ name: 'name', control });
 	const slug = useController({ name: 'slug', control });
-	const cls = useWatch({ name: 'class', control });
+	const { getGroup } = useTalentGroups();
 	const createdById = useWatch({ name: 'createdById', control });
 
 	const editable =
 		session.data?.user.role === 'admin' ||
 		session.data?.user.id === createdById;
 
-	const fullName = `${name ? `${name} ` : ''}${maskToClass(cls)?.name}`;
+	const fullName = [name, getGroup(classId)?.name].filter(Boolean).join(' ');
 
-	if (!session.data) return null;
 	return (
 		<>
-			<hr />
-			<div className="flex justify-end gap-2">
+			{session.data && !isCollection && (isNew === true || editable) && (
 				<Dialog
 					trigger={open => (
 						<TextButton
 							icon={<Save />}
 							title="Save build"
 							onClick={open}
-							disabled={isPending || trees.some(t => !t)}
+							disabled={isPending || !canSave}
 						/>
 					)}
 				>
@@ -77,14 +83,14 @@ const Actions = ({ trees, isNew }: Props) => {
 							const newBuild = await invoke(
 								upsertSavedBuild({
 									...values,
-									tree0Id: trees[0]?.id ?? '',
-									tree1Id: trees[1]?.id ?? '',
-									tree2Id: trees[2]?.id ?? ''
+									treeIds: canonicalIds
 								})
 							);
+							const formValues = { ...values, ...newBuild };
+							const href = `/calculator/${newBuild.slug ?? newBuild.id}`;
+							reset(formValues);
 							toast({ message: 'Build saved!', type: 'success' });
-							router.push(`/calculator/${values.slug ?? values.id}`);
-							if (newBuild) reset(newBuild);
+							router.push(href);
 							closeDialog({ currentTarget });
 						})}
 						loading={isPending}
@@ -93,30 +99,31 @@ const Actions = ({ trees, isNew }: Props) => {
 						Save
 					</TextButton>
 				</Dialog>
+			)}
 
-				{!isNew && (
-					<TextButton
-						icon={<Copy />}
-						title="Clone"
-						onClick={startTransition(async () => {
-							const values = getValues();
-							const newUrl = `/calculator?${new URLSearchParams({
-								class: values.class.toString(),
-								points: bitPack(values.points),
-								rows: values.rows.toString(),
-								t0: trees[0]?.id ?? '',
-								t1: trees[1]?.id ?? '',
-								t2: trees[2]?.id ?? ''
-							}).toString()}`;
-							toast({ message: 'New copy created!', type: 'success' });
-							router.push(newUrl);
-						})}
-						disabled={isPending || trees.some(t => !t)}
-					/>
-				)}
+			{(!isNew || isCollection) && (
+				<TextButton
+					icon={<Copy />}
+					title="Clone"
+					onClick={startTransition(async () => {
+						const values = getValues();
+						const params = new URLSearchParams({
+							points: bitPack(values.points),
+							trees: canonicalIds.join(',')
+						});
+						if (values.maxPoints !== null)
+							params.set('maxPoints', values.maxPoints.toString());
+						const newUrl = `/calculator?${params.toString()}`;
+						toast({ message: 'New copy created!', type: 'success' });
+						router.push(newUrl);
+					})}
+					disabled={isPending || !canSave}
+				/>
+			)}
 
-				{!isNew && editable && <DeleteDialog name={fullName} />}
-			</div>
+			{session.data && !isCollection && !isNew && editable && (
+				<DeleteDialog name={fullName} />
+			)}
 		</>
 	);
 };

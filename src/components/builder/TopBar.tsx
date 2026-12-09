@@ -70,7 +70,7 @@ const TopBar = ({ editable, isNew }: Props) => {
 			</div>
 
 			<div className="flex items-center">
-				<ClassPicker name="class" disabled={!editable} />
+				<ClassPicker name="groupId" disabled={!editable} />
 				<RowsInput editable={editable} />
 			</div>
 

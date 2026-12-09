@@ -9,7 +9,7 @@ import TextButton from '#components/styled/TextButton.tsx';
 import TreeGridItem from '#components/styled/TreeGridItem.tsx';
 import { UserAvatar, UserRoleText } from '#components/styled/User.tsx';
 import { getUserProfile } from '#server/api/users.ts';
-import { invoke } from '#utils/index.ts';
+import { formatDate, invoke } from '#utils/index.ts';
 
 type Props = { id: string };
 
@@ -30,7 +30,12 @@ const ProfilePage = async ({ id }: Props) => {
 				? 'Supporter'
 				: 'Community Member';
 
-	const oldestTree = user.trees.at(-1)?.createdAt;
+	const activeSince = [...user.trees, ...user.builds, ...user.collections]
+		.map(item => item.createdAt)
+		.reduce<Date | undefined>(
+			(oldest, date) => (!oldest || date < oldest ? date : oldest),
+			undefined
+		);
 	const filteredTrees = user.trees.filter(
 		t => t.visibility === 'public' || showPrivate
 	);
@@ -48,18 +53,16 @@ const ProfilePage = async ({ id }: Props) => {
 					<UserRoleText role={user.role} className="text-xl">
 						{roleLabel}
 					</UserRoleText>
-					{!!oldestTree && (
+					{!!activeSince && (
 						<p className="text-sm text-blue-gray">
-							Active since{' '}
-							{new Date(oldestTree).toLocaleDateString('en-US', {
-								year: 'numeric',
-								month: 'long'
-							})}
+							Active since {formatDate(activeSince.toISOString())}
 						</p>
 					)}
 					<p className="text-sm text-blue-gray">
 						{user.trees.length} tree{user.trees.length !== 1 ? 's' : ''} •{' '}
-						{user.builds.length} build{user.builds.length !== 1 ? 's' : ''}
+						{user.builds.length} build{user.builds.length !== 1 ? 's' : ''} •{' '}
+						{user.collections.length} collection
+						{user.collections.length !== 1 ? 's' : ''}
 					</p>
 				</div>
 			</section>

@@ -2,11 +2,13 @@ import { type Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import TalentCalculator from '#components/calculator/TalentCalculator.tsx';
+import { resolveTreeIds } from '#components/calculator/treesUrl.ts';
 import { env } from '#env.js';
 import { getSavedBuild } from '#server/api/savedBuilds.ts';
+import { getTalentGroup } from '#server/api/talentGroup.ts';
 import { getTalentTree } from '#server/api/talentTree.ts';
 import { CalculatorParams } from '#server/schemas.ts';
-import { getIconPath, invoke, maskToClass } from '#utils/index.ts';
+import { getIconPath, invoke } from '#utils/index.ts';
 
 type Props = PageProps<'/calculator/[id]'>;
 
@@ -21,13 +23,15 @@ export const generateMetadata = async ({
 			description: 'This talent build could not be found.',
 			robots: { index: false, follow: false }
 		};
-	const cls = maskToClass(savedBuild.class);
+	const cls = await invoke(getTalentGroup({ slugOrId: savedBuild.class }));
 	const authorName = savedBuild.createdBy.name || 'unknown creator';
 	return {
 		title: `${savedBuild.name || cls?.name}`,
 		description: `Talent build created by ${authorName}`,
 		icons: [{ rel: 'icon', url: getIconPath(cls?.icon, env.DEPLOY_URL) }],
-		alternates: { canonical: `/calculator/${savedBuild.slug ?? savedBuild.id}` }
+		alternates: {
+			canonical: `/calculator/${savedBuild.slug ?? savedBuild.id}`
+		}
 	};
 };
 
@@ -40,13 +44,21 @@ const Page = async ({ params, searchParams }: Props) => {
 	const savedBuild = await invoke(getSavedBuild({ id }));
 	if (!savedBuild) return notFound();
 
-	const trees = await Promise.all([
-		invoke(getTalentTree({ slugOrId: parsed.data.t0 ?? savedBuild.tree0Id })),
-		invoke(getTalentTree({ slugOrId: parsed.data.t1 ?? savedBuild.tree1Id })),
-		invoke(getTalentTree({ slugOrId: parsed.data.t2 ?? savedBuild.tree2Id }))
-	] as const);
+	const treeIds = resolveTreeIds(parsed.data.trees, savedBuild.treeIds);
+	const trees = await Promise.all(
+		treeIds.map(slugOrId =>
+			slugOrId ? invoke(getTalentTree({ slugOrId })) : undefined
+		)
+	);
 
-	return <TalentCalculator trees={trees} values={savedBuild} />;
+	return (
+		<TalentCalculator
+			trees={trees}
+			treeIds={treeIds}
+			values={savedBuild}
+			initialSearch={parsed.data}
+		/>
+	);
 };
 
 export default Page;

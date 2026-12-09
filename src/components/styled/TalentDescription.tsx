@@ -46,15 +46,17 @@ export const TalentDescription = ({ field, value }: Props) => {
 				);
 
 				const ranks = match[0].split('/');
-				if (ranks.length !== field.ranks) return [...prev, match[0], next];
+				if (ranks.length !== field.ranks) {
+					prev.push(match[0], next);
+					return prev;
+				}
 
-				return [
-					...prev,
-					<span key={i} className="text-blue-gray">
+				prev.push(
+					<span key={match.index} className="text-blue-gray">
 						[
 						{ranks.flatMap((r, i) => [
 							i + 1 === value ? (
-								<span key={i} className="font-extrabold text-white">
+								<span key="current" className="font-extrabold text-white">
 									{r}
 								</span>
 							) : (
@@ -65,11 +67,12 @@ export const TalentDescription = ({ field, value }: Props) => {
 						]
 					</span>,
 					next
-				];
+				);
+				return prev;
 			},
 			[desc.slice(0, matches[0]?.index)] as (string | JSX.Element)[]
 		);
-	}, [field?.description, field?.ranks, value]);
+	}, [field, value]);
 
 	return (
 		<p className={cls('whitespace-pre-wrap', !description && 'text-blue-gray')}>

@@ -1,13 +1,13 @@
 'use server';
 
-import { eq } from 'drizzle-orm';
+import { EmptyFilter, eq } from 'drizzle-orm';
 import { updateTag } from 'next/cache';
 import { z } from 'zod';
 
 import { GameVersions } from '#components/styled/GameVersion.tsx';
 import { itemWriteTags } from '#server/cacheTags.ts';
 import { db } from '#server/db/index.ts';
-import { talentTrees } from '#server/db/schema.ts';
+import { talentTree } from '#server/db/schema.ts';
 import { serverFunction } from '#server/helpers.ts';
 import { TalentForm, TreesFilters } from '#server/schemas.ts';
 import { canEdit } from '#utils/auth.ts';
@@ -36,7 +36,7 @@ export const listInfiniteTalentTrees = serverFunction({
 		if (input.from && !whereAcc.length)
 			return { items: [], nextCursor: undefined };
 
-		const items = await db.query.talentTrees.findMany({
+		const items = await db.query.talentTree.findMany({
 			limit: limit + 1,
 			offset,
 			orderBy: { updatedAt: 'desc' },
@@ -45,18 +45,21 @@ export const listInfiniteTalentTrees = serverFunction({
 					{
 						OR:
 							user.role !== 'admin'
-								? [{ visibility: 'public' }, { createdById: user.id }]
-								: undefined
+								? [
+										{ visibility: 'public' },
+										{ createdById: user.id ?? EmptyFilter }
+									]
+								: EmptyFilter
 					},
-					{ name: input.name ? { like: `%${input.name}%` } : undefined },
-					{ createdById: whereAcc.length ? { in: whereAcc } : undefined },
-					{ class: input.class || undefined },
+					{ name: input.name ? { like: `%${input.name}%` } : EmptyFilter },
+					{ createdById: whereAcc.length ? { in: whereAcc } : EmptyFilter },
+					{ groupId: input.class || EmptyFilter },
 					{
 						rows:
 							// -1 represents "custom" version that is everything except known versions
 							input.rows === -1
 								? { NOT: { in: GameVersions.map(v => v.rows) } }
-								: input.rows
+								: (input.rows ?? EmptyFilter)
 					}
 				]
 			},
@@ -76,7 +79,7 @@ export const upsertTalentTree = serverFunction({
 	input: TalentForm,
 	session: () => getUser('user').then(u => ({ id: u?.id, role: u?.role })),
 	query: async (input, user) => {
-		const current = await db.query.talentTrees.findFirst({
+		const current = await db.query.talentTree.findFirst({
 			where: { id: input.id }
 		});
 
@@ -89,7 +92,7 @@ export const upsertTalentTree = serverFunction({
 		const now = new Date();
 		if (!current) {
 			await db
-				.insert(talentTrees)
+				.insert(talentTree)
 				.values({
 					...input,
 					visibility: input.visibility ?? 'public',
@@ -105,7 +108,7 @@ export const upsertTalentTree = serverFunction({
 				});
 
 			await db
-				.update(talentTrees)
+				.update(talentTree)
 				.set({
 					...input,
 					visibility: input.visibility ?? current.visibility,
@@ -113,7 +116,7 @@ export const upsertTalentTree = serverFunction({
 					createdAt: current.createdAt,
 					updatedAt: now
 				})
-				.where(eq(talentTrees.id, input.id))
+				.where(eq(talentTree.id, input.id))
 				.catch(uniqueSlugException);
 		}
 
@@ -130,7 +133,7 @@ export const deleteTalentTree = serverFunction({
 	input: z.object({ id: z.string() }),
 	session: () => getUser('user').then(u => ({ id: u?.id, role: u?.role })),
 	query: async (input, user) => {
-		const current = await db.query.talentTrees.findFirst({
+		const current = await db.query.talentTree.findFirst({
 			where: { id: input.id }
 		});
 
@@ -139,7 +142,7 @@ export const deleteTalentTree = serverFunction({
 				message: 'You do not have permission to delete this tree'
 			});
 
-		await db.delete(talentTrees).where(eq(talentTrees.id, input.id));
+		await db.delete(talentTree).where(eq(talentTree.id, input.id));
 
 		updateTag(`talentTrees:id:${input.id}`);
 	}

@@ -23,9 +23,7 @@ await test('hits include entity, owner, and referenced IDs without missing tags'
 		buildTags({
 			id: 'build',
 			createdById: 'owner',
-			tree0Id: 'first',
-			tree1Id: null,
-			tree2Id: 'third'
+			treeIds: ['first', null, 'third']
 		}),
 		[
 			'savedBuilds',
@@ -38,16 +36,13 @@ await test('hits include entity, owner, and referenced IDs without missing tags'
 });
 
 await test('collection dependencies retain more than 128 assigned trees', () => {
-	const assignedTrees = Object.fromEntries(
-		Array.from({ length: 150 }, (_, index) => [
-			`slot:${index}`,
-			`tree:${index}`
-		])
-	);
+	const groups = Array.from({ length: 50 }, (_, group) => ({
+		trees: Array.from({ length: 3 }, (_, tab) => `tree:${group * 3 + tab}`)
+	}));
 	const tags = collectionTags({
 		id: 'collection',
 		createdById: 'owner',
-		assignedTrees
+		groups
 	});
 	assert.equal(tags.length, 153);
 	assert.ok(tags.includes('talentTrees:id:tree:149'));

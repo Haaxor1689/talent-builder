@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 const Page = () => (
 	<>
 		<h2 className="-mb-3 haax-color text-center md:text-left">Changelog</h2>
-		{changelog.map((text, index) => (
-			<div key={index} className="haax-surface-3 md:haax-surface-5">
+		{changelog.map(text => (
+			<div key={text} className="haax-surface-3 md:haax-surface-5">
 				<Md text={text} />
 			</div>
 		))}

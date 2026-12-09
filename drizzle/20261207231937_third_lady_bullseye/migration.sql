@@ -1,0 +1,1 @@
+ALTER TABLE `talentTree` ADD `spellbook` text DEFAULT '[]' NOT NULL;

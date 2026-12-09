@@ -4,13 +4,15 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import type * as DbSchema from '#server/db/schema.ts';
 import { CollectionForm, TalentForm } from '#server/schemas.ts';
+import { BLIZZARD_USER_ID, maskToGroupId } from '#utils/classes.ts';
 
-const ownerId = '63ecb211-ef62-46a2-8688-06f4e999cfe0';
+const ownerId = BLIZZARD_USER_ID;
 const now = new Date();
 
-type CollectionInsert = typeof DbSchema.collections.$inferInsert;
-type TalentTreeInsert = typeof DbSchema.talentTrees.$inferInsert;
-type CollectionTreeInsert = typeof DbSchema.collectionTrees.$inferInsert;
+type CollectionInsert = typeof DbSchema.collection.$inferInsert;
+type TalentTreeInsert = typeof DbSchema.talentTree.$inferInsert;
+type CollectionTreeInsert = typeof DbSchema.collectionTree.$inferInsert;
+type CollectionGroupInsert = typeof DbSchema.collectionGroup.$inferInsert;
 
 const versions = [
 	{
@@ -339,13 +341,14 @@ for (const { version, source } of loadedVersions) {
 }
 
 const collectionRows: CollectionInsert[] = [];
+const groupRows: CollectionGroupInsert[] = [];
 const treeRows: TalentTreeInsert[] = [];
 const joinRows: CollectionTreeInsert[] = [];
 const totalTrees: Record<string, number> = {};
 const totalTalents: Record<string, number> = {};
 
 for (const { version, source } of loadedVersions) {
-	const assignedTrees: Record<string, string> = {};
+	const groupTrees: Record<string, string[]> = {};
 	let talentCount = 0;
 	const spellDetails = spellDetailsByVersion.get(version.key);
 	const specializations = loadedVersions.find(
@@ -431,8 +434,11 @@ for (const { version, source } of loadedVersions) {
 				talentCount++;
 			}
 
+			const groupId = maskToGroupId(classInfo.id);
 			const treeId = `${version.key}-${classInfo.id}-${sourceTreeId}`;
-			assignedTrees[`${classInfo.id}:${tab}`] = treeId;
+			const trees = (groupTrees[groupId] ??= []);
+			while (trees.length < tab) trees.push('');
+			trees[tab] = treeId;
 			joinRows.push({ collectionId: version.key, treeId });
 			treeRows.push({
 				id: treeId,
@@ -440,7 +446,7 @@ for (const { version, source } of loadedVersions) {
 				slug: null,
 				visibility: 'public',
 				notes: null,
-				class: classInfo.id,
+				groupId,
 				icon: iconUrl(treeIcon),
 				rows: lastRow + 1,
 				talents,
@@ -451,7 +457,9 @@ for (const { version, source } of loadedVersions) {
 		}
 	}
 
-	totalTrees[version.key] = Object.keys(assignedTrees).length;
+	totalTrees[version.key] = Object.values(groupTrees)
+		.flat()
+		.filter(Boolean).length;
 	totalTalents[version.key] = talentCount;
 	collectionRows.push({
 		id: version.key,
@@ -460,12 +468,12 @@ for (const { version, source } of loadedVersions) {
 		visibility: 'public',
 		notes: null,
 		icon: `https://www.talent-builder.dev/${version.collectionIcon}`,
-		assignedTrees,
-		classNotes: {},
 		createdById: ownerId,
 		createdAt: now,
 		updatedAt: now
 	});
+	for (const [groupId, trees] of Object.entries(groupTrees))
+		groupRows.push({ collectionId: version.key, groupId, notes: null, trees });
 }
 
 for (const row of collectionRows) {
@@ -504,6 +512,7 @@ if (!args.includes('--apply')) {
 		})),
 		tables: {
 			collection: collectionRows,
+			collectionGroup: groupRows,
 			talentTree: treeRows,
 			collectionTree: joinRows
 		}
@@ -531,11 +540,11 @@ await db.transaction(async tx => {
 	if (!owner.length) throw new Error(`Database user ${ownerId} does not exist`);
 
 	const existingSlugs = await tx
-		.select({ id: schema.collections.id, slug: schema.collections.slug })
-		.from(schema.collections)
+		.select({ id: schema.collection.id, slug: schema.collection.slug })
+		.from(schema.collection)
 		.where(
 			inArray(
-				schema.collections.slug,
+				schema.collection.slug,
 				collectionRows
 					.map(row => row.slug)
 					.filter((slug): slug is string => !!slug)
@@ -552,33 +561,39 @@ await db.transaction(async tx => {
 		);
 
 	await tx
-		.insert(schema.collections)
+		.insert(schema.collection)
 		.values(collectionRows)
 		.onConflictDoUpdate({
-			target: schema.collections.id,
+			target: schema.collection.id,
 			set: {
 				name: sql`excluded.name`,
 				slug: sql`excluded.slug`,
 				visibility: sql`excluded.visibility`,
 				notes: sql`excluded.notes`,
 				icon: sql`excluded.icon`,
-				assignedTrees: sql`excluded.assignedTrees`,
-				classNotes: sql`excluded.classNotes`,
 				updatedAt: sql`excluded.updatedAt`
 			}
 		});
+	await tx.delete(schema.collectionGroup).where(
+		inArray(
+			schema.collectionGroup.collectionId,
+			collectionRows.map(row => row.id).filter((id): id is string => !!id)
+		)
+	);
+	if (groupRows.length)
+		await tx.insert(schema.collectionGroup).values(groupRows);
 	for (let offset = 0; offset < treeRows.length; offset += 20) {
 		await tx
-			.insert(schema.talentTrees)
+			.insert(schema.talentTree)
 			.values(treeRows.slice(offset, offset + 20))
 			.onConflictDoUpdate({
-				target: schema.talentTrees.id,
+				target: schema.talentTree.id,
 				set: {
 					name: sql`excluded.name`,
 					slug: sql`excluded.slug`,
 					visibility: sql`excluded.visibility`,
 					notes: sql`excluded.notes`,
-					class: sql`excluded.class`,
+					groupId: sql`excluded.groupId`,
 					icon: sql`excluded.icon`,
 					rows: sql`excluded.rows`,
 					talents: sql`excluded.talents`,
@@ -588,7 +603,7 @@ await db.transaction(async tx => {
 	}
 	for (let offset = 0; offset < joinRows.length; offset += 100) {
 		await tx
-			.insert(schema.collectionTrees)
+			.insert(schema.collectionTree)
 			.values(joinRows.slice(offset, offset + 100))
 			.onConflictDoNothing();
 	}

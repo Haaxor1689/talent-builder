@@ -1,15 +1,15 @@
+import { sql } from 'drizzle-orm';
 import {
+	customType,
 	index,
 	integer,
 	primaryKey,
-	sqliteTableCreator,
+	sqliteTable,
 	text
 } from 'drizzle-orm/sqlite-core';
 import { nanoid } from 'nanoid';
 
-import { type Talents } from '#server/schemas.ts';
-
-export const sqliteTable = sqliteTableCreator(name => `talent-builder_${name}`);
+import { type Talent, type Talents } from '#server/schemas.ts';
 
 // Auth tables
 
@@ -91,7 +91,7 @@ export const verification = sqliteTable(
 	]
 );
 
-export const kofiSupporters = sqliteTable('kofiSupporter', {
+export const kofiSupporter = sqliteTable('kofiSupporter', {
 	discordId: text('discordId').primaryKey(),
 	createdAt: integer('createdAt', { mode: 'timestamp' }).notNull()
 });
@@ -101,7 +101,7 @@ export const kofiSupporters = sqliteTable('kofiSupporter', {
 export const ItemVisibility = ['public', 'private'] as const;
 export type ItemVisibilityType = (typeof ItemVisibility)[number];
 
-export const talentTrees = sqliteTable(
+export const talentTree = sqliteTable(
 	'talentTree',
 	{
 		id: text('id', { length: 36 })
@@ -113,7 +113,7 @@ export const talentTrees = sqliteTable(
 			.default('public')
 			.notNull(),
 		notes: text('notes'),
-		class: integer('class').default(0).notNull(),
+		groupId: text('groupId', { length: 36 }).default('').notNull(),
 		icon: text('icon', { length: 255 })
 			.default('inv_misc_questionmark')
 			.notNull(),
@@ -122,6 +122,10 @@ export const talentTrees = sqliteTable(
 			.default('{}')
 			.notNull()
 			.$type<Talents>(),
+		spellbook: text('spellbook', { mode: 'json' })
+			.default('[]')
+			.notNull()
+			.$type<Talent[]>(),
 		createdById: text('createdById', { length: 255 }).notNull(),
 		createdAt: integer('createdAt', { mode: 'timestamp' }).notNull(),
 		updatedAt: integer('updatedAt', { mode: 'timestamp' }).notNull()
@@ -131,7 +135,7 @@ export const talentTrees = sqliteTable(
 		index('trees_name_idx').on(t.name),
 		index('trees_visibility_idx').on(t.visibility),
 		index('trees_rows_idx').on(t.rows),
-		index('trees_class_idx').on(t.class),
+		index('trees_groupId_idx').on(t.groupId),
 		index('trees_visibility_createdById_updatedAt_idx').on(
 			t.visibility,
 			t.createdById,
@@ -141,7 +145,34 @@ export const talentTrees = sqliteTable(
 	]
 );
 
-export const collectionTrees = sqliteTable(
+export const talentGroup = sqliteTable(
+	'talentGroup',
+	{
+		id: text('id', { length: 36 })
+			.primaryKey()
+			.$default(() => nanoid(10)),
+		name: text('name', { length: 255 }).notNull(),
+		slug: text('slug', { length: 255 }).unique(),
+		visibility: text('visibility', { enum: ItemVisibility })
+			.default('public')
+			.notNull(),
+		notes: text('notes'),
+		icon: text('icon', { length: 255 })
+			.default('inv_misc_questionmark')
+			.notNull(),
+		color: text('color', { length: 32 }),
+		createdById: text('createdById', { length: 255 }).notNull(),
+		createdAt: integer('createdAt', { mode: 'timestamp' }).notNull(),
+		updatedAt: integer('updatedAt', { mode: 'timestamp' }).notNull()
+	},
+	t => [
+		index('groups_createdById_idx').on(t.createdById),
+		index('groups_name_idx').on(t.name),
+		index('groups_visibility_idx').on(t.visibility)
+	]
+);
+
+export const collectionTree = sqliteTable(
 	'collectionTree',
 	{
 		collectionId: text('collectionId', { length: 11 }).notNull(),
@@ -154,7 +185,7 @@ export const collectionTrees = sqliteTable(
 	]
 );
 
-export const collections = sqliteTable(
+export const collection = sqliteTable(
 	'collection',
 	{
 		id: text('id', { length: 11 })
@@ -166,17 +197,14 @@ export const collections = sqliteTable(
 			.default('public')
 			.notNull(),
 		notes: text('notes'),
+		maxPoints: integer('maxPoints'),
 		icon: text('icon', { length: 255 })
 			.default('inv_misc_questionmark')
 			.notNull(),
-		assignedTrees: text('assignedTrees', { mode: 'json' })
-			.default('{}')
+		groupIds: text('groupIds', { mode: 'json' })
+			.default('[]')
 			.notNull()
-			.$type<Record<string, string>>(),
-		classNotes: text('classNotes', { mode: 'json' })
-			.default('{}')
-			.notNull()
-			.$type<Record<string, string>>(),
+			.$type<string[]>(),
 		createdById: text('createdById', { length: 255 }).notNull(),
 		createdAt: integer('createdAt', { mode: 'timestamp' }).notNull(),
 		updatedAt: integer('updatedAt', { mode: 'timestamp' }).notNull()
@@ -189,7 +217,32 @@ export const collections = sqliteTable(
 	]
 );
 
-export const savedBuilds = sqliteTable(
+/** Comma separated list of ids, where an empty value marks a skipped slot. */
+const idList = customType<{ data: string[]; driverData: string }>({
+	dataType: () => 'text',
+	toDriver: value => {
+		const list = [...value];
+		while (list.length && !list[list.length - 1]) list.pop();
+		return list.join(',');
+	},
+	fromDriver: value => (value ? value.split(',') : [])
+});
+
+export const collectionGroup = sqliteTable(
+	'collectionGroup',
+	{
+		collectionId: text('collectionId', { length: 11 }).notNull(),
+		groupId: text('groupId', { length: 36 }).notNull(),
+		position: integer('position').default(0).notNull(),
+		notes: text('notes'),
+		trees: idList('trees')
+			.default(sql`''`)
+			.notNull()
+	},
+	t => [primaryKey({ columns: [t.collectionId, t.groupId] })]
+);
+
+export const savedBuild = sqliteTable(
 	'savedBuild',
 	{
 		id: text('id', { length: 10 })
@@ -197,11 +250,10 @@ export const savedBuilds = sqliteTable(
 			.$default(() => nanoid(10)),
 		name: text('name', { length: 255 }).notNull(),
 		slug: text('slug', { length: 255 }).unique(),
-		class: integer('class').notNull(),
-		tree0Id: text('tree0Id', { length: 36 }).notNull(),
-		tree1Id: text('tree1Id', { length: 36 }).notNull(),
-		tree2Id: text('tree2Id', { length: 36 }).notNull(),
-		talents: text('talents', { length: 86 }).notNull(),
+		class: text('class', { length: 255 }).notNull(),
+		maxPoints: integer('maxPoints'),
+		treeIds: text('treeIds', { mode: 'json' }).$type<string[]>().notNull(),
+		talents: text('talents').notNull(),
 		createdById: text('createdById', { length: 255 }).notNull(),
 		createdAt: integer('createdAt', { mode: 'timestamp' }).notNull(),
 		updatedAt: integer('updatedAt', { mode: 'timestamp' }).notNull()
